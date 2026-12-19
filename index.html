@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Madelain Clark Exclusive — Bridal Couture</title>
+<meta name="claude:search" content="A one-page website for a bridal couture designer, in soft beige and espresso tones with serif headings. Visitors browse the collections and gallery, read reviews and a questions and answers section, see the studio map, and tap Book Now to make a consultation booking.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Jost:wght@200;300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Jost:wght@200;300;400&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -526,24 +527,127 @@
     .bridal-gallery-grid figure:nth-child(5) { grid-row: span 1; }
   }
 
+  /* ── LOGO FONT ──
+     Amsterdam Four is a paid font. To use it on the live site, add the font file
+     (e.g. AmsterdamFour.woff2) next to this page. Until then "Great Vibes" is shown. */
+  @font-face {
+    font-family: 'Amsterdam Four';
+    src: local('Amsterdam Four'), local('AmsterdamFour'), url('AmsterdamFour.woff2') format('woff2'), url('AmsterdamFour.ttf') format('truetype');
+    font-display: swap;
+  }
+  nav .nav-logo {
+    font-family: 'Amsterdam Four', 'Great Vibes', cursive;
+    font-size: 2rem; font-weight: 400; letter-spacing: 0; text-transform: none;
+    line-height: 1; white-space: nowrap;
+  }
+  @media (max-width: 600px) { nav .nav-logo { font-size: 1.7rem; } }
+
+  /* ── NAV SPACING ── */
+  nav { gap: 2rem; }
+  nav .nav-links { gap: 2.2rem; flex-wrap: nowrap; }
+  nav .nav-links a, nav .nav-cta { white-space: nowrap; }
+  nav .nav-links a { letter-spacing: 0.16em; }
+  @media (max-width: 1300px) {
+    nav { padding-left: 2rem; padding-right: 2rem; }
+    nav .nav-links { gap: 1.5rem; }
+    nav .nav-links a { letter-spacing: 0.1em; }
+  }
+  /* Below this width the menu moves into the ☰ button so it never squashes */
+  @media (max-width: 1100px) {
+    nav .nav-links { display: none; }
+    nav .nav-cta { margin-left: auto; }
+    nav .hamburger { display: flex; }
+  }
+
+  /* ── USER-FRIENDLY UPDATES ── */
+  section[id] { scroll-margin-top: 90px; }
+  .section-label { font-size: 0.75rem !important; }
+  .section-body, .hero-sub { font-size: 1rem !important; }
+  .nav-links a, .nav-cta, .btn-primary, .btn-outline { font-size: 0.78rem !important; }
+  .btn-primary, .btn-outline { min-height: 48px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--espresso); outline-offset: 3px; }
+  .nav-cta { background: var(--espresso); color: var(--ivory); border-color: var(--espresso); }
+  .nav-cta:hover { background: var(--taupe); border-color: var(--taupe); }
+
+  /* Booking card */
+  .book-card { background: var(--ivory); padding: 3rem; box-shadow: 0 4px 30px rgba(91,72,55,0.10); text-align: center; }
+  .book-card h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 2rem; color: var(--espresso); margin-bottom: 1rem; }
+  .book-card p { color: var(--text-mid); font-weight: 300; line-height: 1.8; margin-bottom: 1.8rem; }
+  .book-card .btn-primary { width: 100%; font-size: 0.85rem !important; padding: 1.2rem 2rem; }
+  .book-steps { list-style: none; text-align: left; margin: 2rem 0 0; border-top: 1px solid var(--sand); padding-top: 1.5rem; }
+  .book-steps li { display: flex; gap: 1rem; align-items: baseline; color: var(--text-mid); font-weight: 300; margin-bottom: 0.8rem; line-height: 1.6; }
+  .book-steps li span { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; color: var(--taupe); min-width: 1.2rem; }
+
+  /* FAQ */
+  .faq { background: var(--ivory); }
+  .faq-inner { max-width: 820px; margin: 0 auto; }
+  .faq-list { margin-top: 2.5rem; border-top: 1px solid var(--sand); }
+  .faq-list details { border-bottom: 1px solid var(--sand); }
+  .faq-list summary {
+    list-style: none; cursor: pointer; padding: 1.4rem 2.5rem 1.4rem 0; position: relative;
+    font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; color: var(--espresso);
+  }
+  .faq-list summary::-webkit-details-marker { display: none; }
+  .faq-list summary::after { content: '+'; position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); font-family: 'Jost', sans-serif; font-weight: 300; font-size: 1.6rem; color: var(--taupe); }
+  .faq-list details[open] summary::after { content: '\2212'; }
+  .faq-list details p { padding: 0 0 1.5rem; color: var(--text-mid); font-weight: 300; line-height: 1.8; font-size: 1rem; max-width: 65ch; }
+  .faq-cta { text-align: center; margin-top: 3rem; }
+
+  /* Visit / map */
+  .visit { background: var(--cream); }
+  .visit-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 4rem; align-items: stretch; }
+  .visit-map { min-height: 380px; border: 1px solid var(--sand); }
+  .visit-map iframe { width: 100%; height: 100%; min-height: 380px; border: 0; display: block; }
+  .visit-map { position: relative; }
+  .map-fallback {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0.6rem; text-align: center; padding: 2rem; text-decoration: none; color: var(--espresso);
+    background-color: #eae3d9;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22600%22%20height%3D%22400%22%20viewBox%3D%220%200%20600%20400%22%3E%3Crect%20width%3D%22600%22%20height%3D%22400%22%20fill%3D%22%23efe9df%22/%3E%3Cpath%20d%3D%22M470%200%20C450%20120%20500%20220%20480%20400%20L600%20400%20L600%200Z%22%20fill%3D%22%23c9dde3%22/%3E%3Cpath%20d%3D%22M70%20-10%20L67%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M319%20-10%20L340%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M29%20-10%20L-28%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-40%20-10%20L-18%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M419%20-10%20L413%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M63%20-10%20L116%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M134%20-10%20L124%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M373%20-10%20L320%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M59%20-10%20L-15%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M363%20-10%20L349%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M49%20-10%20L11%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M98%20-10%20L178%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M441%20-10%20L456%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M382%20-10%20L457%20410%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20343%20L470%20332%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20127%20L470%2089%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20242%20L470%20217%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20280%20L470%20327%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%203%20L470%2059%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20293%20L470%20323%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20391%20L470%20396%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20211%20L470%20205%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20147%20L470%20142%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%2082%20L470%2051%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%224%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M-10%20230%20C150%20200%20300%20260%20470%20180%22%20stroke%3D%22%23f3d9a4%22%20stroke-width%3D%229%22%20fill%3D%22none%22/%3E%3Crect%20x%3D%22152%22%20y%3D%2242%22%20width%3D%2232%22%20height%3D%2226%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%22256%22%20y%3D%22340%22%20width%3D%2238%22%20height%3D%2241%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%22293%22%20y%3D%22261%22%20width%3D%2252%22%20height%3D%2235%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%2294%22%20y%3D%22120%22%20width%3D%2232%22%20height%3D%2238%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%22123%22%20y%3D%22245%22%20width%3D%2238%22%20height%3D%2230%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%22202%22%20y%3D%22243%22%20width%3D%2253%22%20height%3D%2243%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%22184%22%20y%3D%22305%22%20width%3D%2236%22%20height%3D%2235%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20x%3D%2271%22%20y%3D%2251%22%20width%3D%2252%22%20height%3D%2232%22%20rx%3D%223%22%20fill%3D%22%23dfe8d3%22%20opacity%3D%22.7%22/%3E%3Crect%20width%3D%22600%22%20height%3D%22400%22%20fill%3D%22%23fdfcfb%22%20opacity%3D%22.35%22/%3E%3C/svg%3E");
+    background-size: cover; background-position: center;
+  }
+  .map-fallback[hidden] { display: none; }
+  .map-fallback strong { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 500; }
+  .map-fallback span { font-weight: 300; }
+  .map-fallback em { font-style: normal; font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--taupe); margin-top: 0.5rem; }
+  .visit-btns { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
+  .btn-wa {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+    padding: 0.9rem 2.2rem; background: #25D366; color: #fff; text-decoration: none;
+    font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; transition: background .2s;
+  }
+  .btn-wa:hover { background: #1da851; }
+
+  /* Floating book button (phones) */
+  .float-book { display: none; }
+  @media (max-width: 900px) {
+    .visit-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .book-card { padding: 2rem 1.5rem; }
+    .float-book {
+      display: block; position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 90;
+      text-align: center; padding: 1rem; background: var(--espresso); color: var(--ivory);
+      font-size: 0.85rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none;
+      box-shadow: 0 6px 24px rgba(58,46,36,0.3);
+    }
+    footer { padding-bottom: 6rem; }
+  }
+
 </style>
 </head>
-<body>
+<body id="top">
 
 <!-- NAV -->
 <nav>
-  <a href="#" class="nav-logo">
-    Madelain Clark
-    <span>Exclusive Bridal Couture</span>
-  </a>
+  <a href="#top" class="nav-logo">Madelain Clark</a>
   <ul class="nav-links">
     <li><a href="#about">Atelier</a></li>
     <li><a href="#collections">Collections</a></li>
-    <li><a href="#process">Process</a></li>
-    <li><a href="#testimonials">Stories</a></li>
-    <li><a href="#contact">Contact</a></li>
+    <li><a href="#process">How it Works</a></li>
+    <li><a href="#testimonials">Reviews</a></li>
+    <li><a href="#faq">Q&amp;A</a></li>
+    <li><a href="#visit">Find Us</a></li>
   </ul>
-  <a href="#contact" class="nav-cta">Book a Consultation</a>
+  <a href="#book" class="book-link nav-cta">Book Now</a>
   <button class="hamburger" onclick="document.querySelector('.mobile-nav').classList.toggle('open')" aria-label="Menu">
     <span></span><span></span><span></span>
   </button>
@@ -554,9 +658,11 @@
   <button class="mobile-nav-close" onclick="document.querySelector('.mobile-nav').classList.remove('open')">&times;</button>
   <a href="#about" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Atelier</a>
   <a href="#collections" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Collections</a>
-  <a href="#process" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Process</a>
-  <a href="#testimonials" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Stories</a>
-  <a href="#contact" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Book a Consultation</a>
+  <a href="#process" onclick="document.querySelector('.mobile-nav').classList.remove('open')">How it Works</a>
+  <a href="#testimonials" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Reviews</a>
+  <a href="#faq" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Q&amp;A</a>
+  <a href="#visit" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Find Us</a>
+  <a href="#book" class="book-link" onclick="document.querySelector('.mobile-nav').classList.remove('open')">Book Now</a>
 </div>
 
 <!-- HERO -->
@@ -574,7 +680,7 @@
     </p>
     <div class="hero-btns">
       <a href="#collections" class="btn-primary">Explore Collections</a>
-      <a href="#contact" class="btn-outline">Book a Fitting</a>
+      <a href="#book" class="book-link btn-outline">Book a Consultation</a>
     </div>
   </div>
   <div class="hero-right">
@@ -643,7 +749,7 @@
           in our atelier.
         </p>
         <div class="about-sig">Madelain Clark</div>
-        <a href="#contact" class="btn-outline" style="margin-top:2rem; display:inline-block;">Meet Us in Person</a>
+        <a href="#book" class="book-link btn-outline" style="margin-top:2rem; display:inline-block;">Meet Us in Person</a>
       </div>
     </div>
   </div>
@@ -657,7 +763,7 @@
         <div class="section-label">Our Collections</div>
         <h2 class="section-heading">Gowns for every <em>chapter</em></h2>
       </div>
-      <a href="#contact" class="btn-outline">View Lookbook</a>
+      <a href="#bridal-gallery" class="btn-outline">View Gallery</a>
     </div>
     <div class="collections-grid">
       <div class="col-card">
@@ -798,7 +904,7 @@
 </section>
 
 <!-- CONTACT -->
-<section class="contact" id="contact">
+<section class="contact" id="book">
   <div class="container">
     <div class="contact-inner">
       <div class="contact-info">
@@ -809,58 +915,112 @@
         <h2 class="section-heading">Let's create something <em>extraordinary</em> together</h2>
         <p class="section-body" style="margin-top:1.5rem;">
           We accept a limited number of new brides each season to ensure every client receives our 
-          full attention. Enquire now to check availability for your wedding date.
+          full attention. Book a consultation online to secure your spot.
         </p>
         <div style="margin-top:2.5rem;">
           <div class="contact-detail">
-            <div class="contact-detail-label">Atelier</div>
-            <div class="contact-detail-value">By appointment only — South Africa</div>
+            <div class="contact-detail-label">Studio</div>
+            <div class="contact-detail-value">By appointment only &mdash; 408 Kingsway Rd, eManzimtoti</div>
           </div>
           <div class="contact-detail">
             <div class="contact-detail-label">Email</div>
-            <div class="contact-detail-value">hello@madeleinclark.co.za</div>
+            <div class="contact-detail-value"><a href="mailto:madelainclark@gmail.com" style="color:inherit;">madelainclark@gmail.com</a></div>
+          </div>
+          <div class="contact-detail">
+            <div class="contact-detail-label">Phone &amp; WhatsApp</div>
+            <div class="contact-detail-value"><a href="tel:+27825051093" style="color:inherit;">+27 82 505 1093</a></div>
           </div>
           <div class="contact-detail">
             <div class="contact-detail-label">Consultations</div>
-            <div class="contact-detail-value">Tuesday – Saturday, 9am – 5pm</div>
+            <div class="contact-detail-value">Monday &ndash; Friday, 9am &ndash; 4pm</div>
           </div>
         </div>
       </div>
-      <div class="contact-form">
-        <div class="form-row">
-          <div class="form-group">
-            <label>First Name</label>
-            <input type="text" placeholder="Your first name">
+      <div class="book-card">
+        <h3>Book your consultation</h3>
+        <p>Choose a date and time that suits you and book online in a few clicks. Consultations are R350.</p>
+        <a href="#book" class="book-link btn-primary">Book Now</a>
+        <ul class="book-steps">
+          <li><span>1</span>Tap &ldquo;Book Now&rdquo; and pick a time that suits you.</li>
+          <li><span>2</span>Bring your vision board or any ideas of the style you love.</li>
+          <li><span>3</span>Meet Madelain one on one at the studio to start designing your gown.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Q&A -->
+<section class="faq" id="faq">
+  <div class="container">
+    <div class="faq-inner">
+      <div class="section-label">Q&amp;A</div>
+      <h2 class="section-heading">Questions &amp; <em>answers</em></h2>
+      <div class="faq-list">
+        <details>
+          <summary>What is the consultation fee?</summary>
+          <p>The consultation fee is R350.</p>
+        </details>
+        <details>
+          <summary>How long will it take to make my dress?</summary>
+          <p>It depends on the design and the dressmaking involved. Every gown is made to order, so we&rsquo;ll give you a timeline at your consultation once we know what you have in mind.</p>
+        </details>
+        <details>
+          <summary>What should I bring to the consultation?</summary>
+          <p>Please bring your vision board or any ideas of the style you have in mind, such as photos, sketches or saved pictures.</p>
+        </details>
+        <details>
+          <summary>Who can I bring with me?</summary>
+          <p>We recommend bringing one guest. Keeping it small preserves the exclusive, one-on-one feel of your session and helps it run smoothly.</p>
+        </details>
+        <details>
+          <summary>How do I book?</summary>
+          <p>Tap any &ldquo;Book Now&rdquo; button on this page to choose a date and time online.</p>
+        </details>
+      </div>
+      <div class="faq-cta"><a href="#book" class="book-link btn-primary">Book Now</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- FIND US -->
+<section class="visit" id="visit">
+  <div class="container">
+    <div class="visit-grid">
+      <div>
+        <div class="section-label">Find Us</div>
+        <h2 class="section-heading">Visit the <em>studio</em></h2>
+        <div style="margin-top:2rem;">
+          <div class="contact-detail">
+            <div class="contact-detail-label">Address</div>
+            <div class="contact-detail-value" id="studio-address"></div>
           </div>
-          <div class="form-group">
-            <label>Last Name</label>
-            <input type="text" placeholder="Your last name">
+          <div class="contact-detail">
+            <div class="contact-detail-label">Consultations</div>
+            <div class="contact-detail-value">Monday &ndash; Friday, 9am &ndash; 4pm<br>By appointment only</div>
+          </div>
+          <div class="contact-detail">
+            <div class="contact-detail-label">Email</div>
+            <div class="contact-detail-value"><a href="mailto:madelainclark@gmail.com" style="color:inherit;">madelainclark@gmail.com</a></div>
+          </div>
+          <div class="contact-detail">
+            <div class="contact-detail-label">Phone &amp; WhatsApp</div>
+            <div class="contact-detail-value"><a href="tel:+27825051093" style="color:inherit;">+27 82 505 1093</a></div>
           </div>
         </div>
-        <div class="form-group">
-          <label>Email Address</label>
-          <input type="email" placeholder="your@email.com">
+        <div class="visit-btns">
+          <a href="https://wa.me/27825051093" target="_blank" rel="noopener" class="btn-wa">WhatsApp Us</a>
+          <a id="directions-link" href="#" target="_blank" rel="noopener" class="btn-outline">Get Directions</a>
         </div>
-        <div class="form-group">
-          <label>Wedding Date</label>
-          <input type="text" placeholder="e.g. March 2026">
-        </div>
-        <div class="form-group">
-          <label>I am enquiring about</label>
-          <select>
-            <option value="">Please select…</option>
-            <option>Bespoke Bridal Gown</option>
-            <option>Evening Couture</option>
-            <option>Bridal Party</option>
-            <option>Custom Commission</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Tell us about your vision</label>
-          <textarea placeholder="Describe your dream gown, your wedding style, or anything you'd like us to know…"></textarea>
-        </div>
-        <button type="submit" class="btn-primary" style="width:100%;">Send Your Enquiry</button>
+      </div>
+      <div class="visit-map">
+        <a id="map-fallback" class="map-fallback" target="_blank" rel="noopener" href="#" hidden>
+          <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path fill="#c0392b" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <strong>Madelain Clark Studio</strong>
+          <span id="map-fallback-addr"></span>
+          <em>Open in Google Maps &rarr;</em>
+        </a>
+        <iframe id="studio-map" title="Map showing the studio location" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
     </div>
   </div>
@@ -877,13 +1037,42 @@
       <ul class="footer-links">
         <li><a href="#about">Atelier</a></li>
         <li><a href="#collections">Collections</a></li>
-        <li><a href="#process">Process</a></li>
-        <li><a href="#contact">Contact</a></li>
+        <li><a href="#process">How it Works</a></li>
+        <li><a href="#faq">Q&amp;A</a></li>
+        <li><a href="#visit">Find Us</a></li>
+        <li><a href="#book" class="book-link">Book Now</a></li>
       </ul>
-      <div class="footer-copy">© 2025 Madelain Clark Exclusive. All rights reserved.</div>
+      <div class="footer-copy">© 2026 Madelain Clark Exclusive. All rights reserved.</div>
     </div>
   </div>
 </footer>
 
+<a href="#book" class="book-link float-book">Book Now</a>
+
+<script>
+  /* ===== EDIT THESE TWO LINES ===== */
+  var BOOKING_URL    = "";  // paste the Appointly booking link here, e.g. "https://..."
+  var STUDIO_ADDRESS = "408 Kingsway Rd, eManzimtoti, 4126, South Africa";  // full street address
+  /* ================================ */
+
+  document.getElementById('studio-address').textContent = STUDIO_ADDRESS;
+  var q = encodeURIComponent(STUDIO_ADDRESS);
+  document.getElementById('studio-map').src = "https://www.google.com/maps?q=" + q + "&output=embed";
+  var MAPS_LINK = "https://www.google.com/maps/place/408+Kingsway+Rd,+eManzimtoti,+4126/@-30.0516544,30.8841489,17z";
+  // Previews (like the Claude preview) block embedded maps, so show a pin card there instead.
+  if (window.self !== window.top) {
+    var fb = document.getElementById('map-fallback');
+    fb.hidden = false; fb.href = MAPS_LINK;
+    document.getElementById('map-fallback-addr').textContent = STUDIO_ADDRESS;
+    document.getElementById('studio-map').style.visibility = 'hidden';
+  }
+  document.getElementById('directions-link').href = "https://www.google.com/maps/dir/?api=1&destination=" + q;
+
+  if (BOOKING_URL) {
+    document.querySelectorAll('.book-link').forEach(function (a) {
+      a.href = BOOKING_URL; a.target = "_blank"; a.rel = "noopener";
+    });
+  }
+</script>
 </body>
 </html>
