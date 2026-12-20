@@ -86,6 +86,19 @@ textarea{min-height:110px;resize:vertical}
 .paper .tt tr.bal td{border-top:0!important;padding:16px!important;vertical-align:middle}
 .paper .bkg div,.paper .fb p{font-family:Jost,Helvetica,Arial,sans-serif!important;font-weight:300}
 .paper .fb p{padding:0!important;margin-left:0!important}
+
+.cl-search{margin:0 0 14px}.cl-search input{width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:15px}
+.cl-grid{display:grid;gap:10px}
+.cl-card{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:box-shadow .15s,transform .15s}.cl-card:hover{box-shadow:0 6px 22px #3a2e2414;transform:translateY(-1px)}
+.cl-av{width:46px;height:46px;border-radius:50%;background:#efe7df;color:#5b4837;display:grid;place-items:center;font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:600;flex:none;border:1px solid #e2d6ca}.cl-av.lg{width:64px;height:64px;font-size:26px}
+.cl-n{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cl-m{color:var(--mute);font-size:13px;margin-top:2px}
+.cl-code{font-size:11px;letter-spacing:.14em;font-weight:700;color:#5b4837;border:1px solid #d9cbbd;border-radius:20px;padding:2px 9px;background:#faf6f2}
+.cl-bal{text-align:right;color:var(--ok);font-weight:700;white-space:nowrap}.cl-bal.owe{color:var(--bad)}.cl-bal small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.cl-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:16px}.cl-hero h1{margin:0}.cl-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;color:var(--mute);font-size:13px}.cl-tags span:not(.cl-code)::before{content:"·";margin-right:8px;color:#cbbcae}.cl-tags span:not(.cl-code):first-of-type::before{content:none}
+.cl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.cl-stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.cl-stats small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}.cl-stats b{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600}
+.cl-tabs{margin-bottom:16px;overflow-x:auto;flex-wrap:nowrap}.cl-tabs .tn{font-size:11px;background:var(--soft);border-radius:10px;padding:1px 7px;margin-left:4px}
+@media(max-width:700px){.cl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-card{padding:14px}.cl-hero .acts{width:100%}}
+.cl-st{text-align:right;white-space:nowrap}.cl-st small{display:block;color:var(--mute);font-size:12px;margin-top:5px}.cl-pill{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;border-radius:20px;padding:5px 12px;border:1px solid}.cl-pill.ok{color:#4f7a55;border-color:#bcd3bf;background:#f1f7f1}.cl-pill.prog{color:#8a6a3c;border-color:#e2cfae;background:#fbf6ec}.cl-pill.bad{color:#a2483e;border-color:#e6c0ba;background:#fbf1ef}.cl-pill.mute{color:var(--mute);border-color:var(--line);background:var(--soft)}
 </style>
 </head>
 <body>
@@ -801,29 +814,59 @@ function totalsHTML(t,i){return `<div><span>Products</span><b>${R(t.m)}</b></div
  ${i.vat?`<div><span>Subtotal</span><b>${R(t.sub)}</b></div><div><span>VAT 15%</span><b>${R(t.vat)}</b></div>`:""}
  <div class="big"><span>Total</span><span>${R(t.total)}</span></div><div><span>Paid</span><b style="color:var(--ok)">− ${R(t.paid)}</b></div><div class="big" style="border-top:1px solid var(--line);font-size:18px"><span>Balance due</span><span style="color:${t.bal>0?"var(--bad)":"var(--ok)"}">${R(t.bal)}</span></div>`}
 
+let CLQ="";
+const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase();
+const wedOf=c=>{const b=bkForClient(c).map(x=>x.company).filter(Boolean);return b.length?b[b.length-1]:""};
+function clStatus(c){
+ const inv=S.invoices.filter(i=>i.clientId===c.id).sort((a,b)=>b.no-a.no),qs=S.quotes.filter(q=>q.clientId===c.id).sort((a,b)=>b.no-a.no);
+ const i=inv[0],q=qs[0];
+ if(i&&(!q||!(q.status==="sent"||q.status==="draft")||i.no)){const t=tot(i);
+  if(t.total>0&&t.bal<=0.004)return["Paid in full","ok",""];
+  if(t.paid>0){const dep=qs.some(x=>x.status==="accepted"&&+x.deposit);return[dep?(+qs.find(x=>x.status==="accepted").deposit)+"% deposit paid":"Part paid","prog","Balance "+R(t.bal)]}
+  return["Balance due","bad",R(t.bal)]}
+ if(q){const k=qstat(q);return[k==="sent"?"Quote sent":k==="draft"?"Quote in progress":k==="accepted"?"Quote accepted":k==="declined"?"Quote declined":"Quote expired",k==="accepted"?"ok":k==="declined"||k==="expired"?"bad":"prog",R(qtot(q).total)]}
+ const b=bkForClient(c).filter(x=>x.status!=="cancelled");if(b.length)return[(BT[b[b.length-1].appointment_type]||"Consultation")+" booked","prog",fd(b[b.length-1].date)];
+ return["New client","mute",""];
+}
 function vClients(){
- return `<div class="top"><div><h1>Clients</h1><p class="sub">Contacts, history and what each client owes.</p></div><button class="btn" data-act="newcli">+ New client</button></div>
- ${!S.clients.length?`<div class="card"><p class="sub" style="margin:0">No clients yet. Tap <b>+ New client</b> to add your first one.</p></div>`:""}<div class="card" ${!S.clients.length?"hidden":""}>${S.clients.map(c=>{const inv=S.invoices.filter(i=>i.clientId===c.id),b=inv.reduce((t,i)=>t+tot(i).bal,0),jb=S.jobs.filter(j=>j.clientId===c.id).length;
-  return `<div class="row" data-go="client" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name)}</div><div class="m">${c.code?esc(c.code)+" · ":""}${esc(c.phone)} · ${inv.length} invoice${inv.length==1?"":"s"}</div></div><div class="amt" style="color:${b>0?"var(--bad)":"var(--ok)"}">${b>0?R(b):"Paid up"}</div></div>`}).join("")}</div>`;
+ const L=[...S.clients].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ return `<div class="top"><div><h1>Clients</h1><p class="sub">${L.length} client${L.length==1?"":"s"} · contacts, history and what each one owes.</p></div><button class="btn" data-act="newcli">+ New client</button></div>
+ ${!L.length?`<div class="card"><p class="sub" style="margin:0">No clients yet. Tap <b>+ New client</b> to add your first one.</p></div>`:`
+ <div class="cl-search"><input id="clq" type="search" placeholder="Search by name, code, phone or email" value="${esc(CLQ)}" oninput="CLQ=this.value;const q=this.value.toLowerCase();document.querySelectorAll('.cl-card').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')"></div>
+ <div class="cl-grid">${L.map(c=>{const inv=S.invoices.filter(i=>i.clientId===c.id),b=inv.reduce((t,i)=>t+tot(i).bal,0),nq=S.quotes.filter(q=>q.clientId===c.id).length,nb=bkForClient(c).length,wd=wedOf(c);
+  const s=[c.name,c.code,c.phone,c.email].join(" ").toLowerCase();
+  return `<div class="cl-card" data-go="client" data-id="${c.id}" data-s="${esc(s)}" ${CLQ&&!s.includes(CLQ.toLowerCase())?'style="display:none"':""}>
+   <div class="cl-av">${esc(ini(c.name))}</div>
+   <div class="grow"><div class="cl-n">${esc(c.name)} ${c.code?`<span class="cl-code">${esc(c.code)}</span>`:""}</div>
+    <div class="cl-m">${[c.phone,c.email].filter(Boolean).map(esc).join(" · ")||"No contact details yet"}</div>
+    <div class="cl-m">${wd?`Wedding ${esc(wd)} · `:""}${nb} booking${nb==1?"":"s"} · ${nq} quote${nq==1?"":"s"} · ${inv.length} invoice${inv.length==1?"":"s"}</div></div>
+   ${(()=>{const st=clStatus(c);return `<div class="cl-st"><span class="cl-pill ${st[1]}">${esc(st[0])}</span>${st[2]?`<small>${esc(st[2])}</small>`:""}</div>`})()}</div>`}).join("")}</div>`}`;
 }
 function vClient(){
  const c=S.clients.find(x=>x.id===route.id);if(!c)return vClients();
- const inv=S.invoices.filter(i=>i.clientId===c.id),jb=S.jobs.filter(j=>j.clientId===c.id);
- const b=inv.reduce((t,i)=>t+tot(i).bal,0),billed=inv.reduce((t,i)=>t+tot(i).total,0);
- const tabs=`<div class="tabs" style="margin-bottom:16px"><button class="${route.tab!=="stmt"?"on":""}" data-tab="edit">Details</button><button class="${route.tab==="stmt"?"on":""}" data-tab="stmt">Statement</button></div>`;
- const head=`<div class="top"><div><h1>${esc(c.name)}</h1><p class="sub">${c.code?`Customer code <b>${esc(c.code)}</b> · `:""}Billed ${R(billed)} · Owes <b style="color:${b>0?"var(--bad)":"var(--ok)"}">${R(b)}</b></p></div>
- <div class="acts"><button class="btn ghost" data-act="newquotefor" data-id="${c.id}">+ Quote</button><button class="btn ghost" data-act="pdf" data-id="${c.id}" data-kind="statement">${I.pdf} PDF</button><button class="btn wa" data-act="send" data-id="${c.id}" data-kind="statement">${I.wa} Send statement</button></div></div>${tabs}`;
- if(route.tab==="stmt")return head+statement(c);
- return head+`<div class="grid g2"><div class="card">
-  <label class="f">Business / client name<input data-cf="name" value="${esc(c.name)}"></label>
+ const inv=S.invoices.filter(i=>i.clientId===c.id).sort((a,b)=>b.no-a.no),qs=S.quotes.filter(q=>q.clientId===c.id).sort((a,b)=>b.no-a.no),bks=bkForClient(c);
+ const pays=S.payments.filter(p=>inv.some(i=>i.id===p.invoiceId)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const b=inv.reduce((t,i)=>t+tot(i).bal,0),billed=inv.reduce((t,i)=>t+tot(i).total,0),paid=pays.reduce((t,p)=>t+p.amount,0),wd=wedOf(c);
+ const T=route.tab||"edit",tb=(k,l,n)=>`<button class="${T===k?"on":""}" data-tab="${k}">${l}${n!=null?` <span class="tn">${n}</span>`:""}</button>`;
+ const head=`<div class="cl-hero"><div class="cl-av lg">${esc(ini(c.name))}</div><div class="grow">
+   <h1>${esc(c.name)}</h1>
+   <div class="cl-tags">${c.code?`<span class="cl-code">${esc(c.code)}</span>`:""}${c.phone?`<span>${esc(c.phone)}</span>`:""}${c.email?`<span>${esc(c.email)}</span>`:""}${wd?`<span>Wedding ${esc(wd)}</span>`:""}</div></div>
+   <div class="acts"><button class="btn ghost" data-act="newquotefor" data-id="${c.id}">+ Quote</button><button class="btn ghost" data-act="pdf" data-id="${c.id}" data-kind="statement">${I.pdf} Statement</button><button class="btn wa" data-act="send" data-id="${c.id}" data-kind="statement">${I.wa} Send statement</button></div></div>
+  <div class="cl-stats"><div><small>Billed</small><b>${R(billed)}</b></div><div><small>Paid</small><b>${R(paid)}</b></div><div><small>Owes</small><b style="color:${b>0?"var(--bad)":"var(--ok)"}">${R(b)}</b></div><div><small>Customer code</small><b>${esc(c.code||"–")}</b></div></div>
+  <div class="tabs cl-tabs">${tb("edit","Details")}${tb("bookings","Bookings",bks.length)}${tb("quotes","Quotes",qs.length)}${tb("invoices","Invoices",inv.length)}${tb("payments","Payments",pays.length)}${tb("stmt","Statement")}</div>`;
+ const none=t=>`<p class="sub" style="margin:0">${t}</p>`;
+ if(T==="stmt")return head+statement(c);
+ if(T==="bookings")return head+`<div class="card">${bks.map(x=>bkRow(x)).join("")||none("No bookings yet.")}</div>`;
+ if(T==="quotes")return head+`<div class="card">${qs.map(quoteRow).join("")||none("No quotes yet. Tap <b>+ Quote</b> above.")}</div>`;
+ if(T==="invoices")return head+`<div class="card">${inv.map(invRow).join("")||none("No invoices yet.")}</div>`;
+ if(T==="payments")return head+`<div class="card">${pays.map(p=>{const i=inv.find(x=>x.id===p.invoiceId);return `<div class="row" data-go="invoice" data-id="${p.invoiceId}"><div class="grow"><div class="t">${R(p.amount)} · ${esc(p.method||"Payment")}</div><div class="m">${fd(p.date)} · INV ${esc(S.profile.prefix)}${i?i.no:""}${p.ref?" · "+esc(p.ref):""}</div></div></div>`}).join("")||none("No payments yet.")}</div>`;
+ return head+`<div class="card cl-form"><div class="grid g2" style="gap:0 18px">
+  <label class="f">Client name<input data-cf="name" value="${esc(c.name)}"></label>
   <label class="f">Contact person<input data-cf="contact" value="${esc(c.contact)}"></label>
   <label class="f">WhatsApp / cell<input type="tel" data-cf="phone" value="${esc(c.phone)}"></label>
-  <label class="f">Email (optional)<input type="email" data-cf="email" value="${esc(c.email)}"></label>
+  <label class="f">Email<input type="email" data-cf="email" value="${esc(c.email)}"></label></div>
   <label class="f">Address<input data-cf="address" value="${esc(c.address)}"></label>
-  <label class="f" style="margin:0">Client notes<textarea data-cf="notes">${esc(c.notes)}</textarea></label></div>
-  <div class="grid" style="align-content:start"><div class="card"><h2>Invoices</h2>${inv.map(invRow).join("")||`<p class="sub">None yet.</p>`}</div>
-  <div class="card"><h2>Bookings</h2>${bkForClient(c).map(bkRow).join("")||`<p class="sub">None yet.</p>`}</div>
-  <div class="card"><h2>Quotes</h2>${S.quotes.filter(q=>q.clientId===c.id).sort((a,b)=>b.no-a.no).map(quoteRow).join("")||`<p class="sub">None yet.</p>`}</div></div></div>`;
+  <label class="f" style="margin:0">Client notes (measurements, fabric, ideas)<textarea data-cf="notes" rows="4">${esc(c.notes)}</textarea></label></div>`;
 }
 /* ---- shared document data (HTML preview and PDF use the same) ---- */
 const fq=q=>Number(q)%1?Number(q).toFixed(2):String(Number(q));
