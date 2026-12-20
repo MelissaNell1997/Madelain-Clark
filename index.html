@@ -632,6 +632,7 @@
     footer { padding-bottom: 6rem; }
   }
 
+.book-card{transition:box-shadow .6s}.book-card-glow{box-shadow:0 0 0 3px rgba(91,72,55,.35),0 12px 40px rgba(58,46,36,.18)}
 </style>
 </head>
 <body id="top">
@@ -1067,6 +1068,18 @@
     document.getElementById('studio-map').style.visibility = 'hidden';
   }
   document.getElementById('directions-link').href = "https://www.google.com/maps/dir/?api=1&destination=" + q;
+
+  document.querySelectorAll('a[href="#book-card"]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var card = document.getElementById('book-card');
+      if (!card) return;
+      e.preventDefault();
+      var y = card.getBoundingClientRect().top + window.pageYOffset - 110;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+      card.classList.add('book-card-glow');
+      setTimeout(function () { card.classList.remove('book-card-glow'); }, 1600);
+    });
+  });
 
   if (BOOKING_URL) {
     document.querySelectorAll('.book-link').forEach(function (a) {
