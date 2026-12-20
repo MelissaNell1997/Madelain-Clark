@@ -44,7 +44,9 @@ function _startRealtimeBookings() {
         // Show live notifications
         if (S.userType === 'admin') {
           const b = payload.new;
-          if (payload.eventType === 'INSERT') {
+          const old = payload.old || {};
+          if ((payload.eventType === 'INSERT' && b.status !== 'pending_payment') ||
+              (payload.eventType === 'UPDATE' && b.status === 'confirmed' && b.payment_status === 'paid' && old.status === 'pending_payment')) {
             toast('🔔 New booking: ' + (b.name || '') + ' — ' + (b.department_name || '') + ' at ' + (b.slot || ''), 'info');
           } else if (payload.eventType === 'UPDATE' && b.status === 'cancelled') {
             toast('❌ Cancelled: ' + (b.name || '') + ' — ' + (b.department_name || '') + ' at ' + (b.slot || ''), 'warn');
@@ -275,6 +277,7 @@ window.addEventListener('load', async function() {
     _startActivityListeners();
     _resetInactivityTimer();
     _startRealtimeBookings();
+    _handlePaymentReturn();
     if (window.location.hash.indexOf('access_token') !== -1) {
       history.replaceState(null, '', window.location.pathname);
     }
@@ -541,37 +544,6 @@ async function confirmBooking() {
   await _saveClientBooking(booking);
 }
 
-/* Called once the consultation fee has been paid */
-async function _completePaidBooking() {
-  const booking = S.pendingBooking;
-  if (!booking) return;
-  booking.payment_status = 'paid';
-  S.pendingBooking = null;
-  closeModal('payment-modal');
-  const saved = await _saveClientBooking(booking);
-  if (!saved) return;
-  // Automatic invoice in Madelain's Office Buddy (and in the client's "My Invoices")
-  const r = await _supa.rpc('create_booking_invoice', { p_booking: saved.id });
-  if (r.error) { console.warn('create_booking_invoice:', r.error.message); return; }
-  await loadInvoices();
-  const inv = S.invoices.find(function(i) { return i.id === r.data; });
-  toast('Invoice ' + (inv ? invNo(inv) : '') + ' is ready under My Invoices ✓', 'success');
-}
-
-/* Called once iKhokha confirms a payment (consultation, deposit or balance) */
-async function _paymentSucceeded() {
-  const ctx = S.payCtx || { kind: 'consultation' };
-  S.payCtx = null;
-  if (ctx.kind === 'consultation') { await _completePaidBooking(); return; }
-  closeModal('payment-modal');
-  const r = ctx.kind === 'deposit'
-    ? await _supa.rpc('pay_quote_deposit', { p_quote: ctx.id, p_amount: ctx.amount })
-    : await _supa.rpc('pay_invoice_balance', { p_invoice: ctx.id, p_amount: ctx.amount });
-  if (r.error) { toast(r.error.message, 'error'); return; }
-  await loadQuotes(); await loadInvoices();
-  if (ctx.kind === 'deposit') { toast('Deposit received, thank you! Your order is confirmed ✓', 'success'); showTab('my-invoices'); }
-  else toast('Paid in full, thank you! Your tax invoice is under My Invoices ✓', 'success');
-}
 async function loadQuotes() {
   const r = await _supa.rpc('my_quotes');
   if (r.error) { console.warn('my_quotes:', r.error.message); return; }
@@ -631,13 +603,101 @@ function _mapBooking(b) {
   };
 }
 
-/* Pay the consultation fee. Until a payment provider is chosen, PAYMENT_LINK is empty. */
+/* ═══ ONLINE PAYMENTS (iKhokha iK Pay, through the "ikhokha" Edge Function) ═══
+   The browser never sees the iKhokha secret. The function creates the payment link,
+   and only the function marks things paid (after asking iKhokha for the status). */
+async function _payFn(payload) {
+  const sess = (await _supa.auth.getSession()).data.session;
+  const res = await fetch(SUPABASE_URL + '/functions/v1/ikhokha', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON,
+               Authorization: 'Bearer ' + (sess ? sess.access_token : SUPABASE_ANON) },
+    body: JSON.stringify(payload),
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || 'Payment could not be started. Please try again.');
+  return data;
+}
+
 async function startPayment() {
-  const link = APPOINTLY_CONFIG.PAYMENT_LINK;
-  if (!link) { toast('Online payment is not connected yet. Please contact the studio on +27 82 505 1093.', 'error'); return; }
-  // TODO when the payment provider is chosen: send the client to the provider's checkout and,
-  // on a successful payment, call _paymentSucceeded(). S.payCtx says what is being paid.
-  window.open(link, '_blank', 'noopener');
+  const ctx = S.payCtx || { kind: 'consultation' };
+  if (payOffline()) {
+    toast('Online payment opens soon. Please WhatsApp the studio on +27 82 505 1093.', 'info');
+    return;
+  }
+  const btn = document.querySelector('#payment-modal .btn-teal');
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening secure payment…'; }
+  let heldId = null;
+  try {
+    let payload;
+    if (ctx.kind === 'consultation') {
+      const booking = S.pendingBooking;
+      if (!booking) throw new Error('Please choose your date and time again.');
+      const u = (await _supa.auth.getUser()).data.user;
+      if (u) booking.user_id = u.id;
+      // Holds the slot for 30 minutes while the client pays
+      const ins = await _supa.from('bookings').insert(booking).select().single();
+      if (ins.error) throw new Error(/duplicate|taken|unique/i.test(ins.error.message)
+        ? 'Sorry, that time was just taken. Please choose another slot.' : ins.error.message);
+      heldId = ins.data.id;
+      payload = { action: 'create', kind: 'consultation', booking_id: heldId };
+    } else if (ctx.kind === 'deposit') {
+      payload = { action: 'create', kind: 'deposit', quote_id: ctx.id };
+    } else {
+      payload = { action: 'create', kind: 'balance', invoice_id: ctx.id };
+    }
+    const res = await _payFn(payload);
+    try { sessionStorage.setItem('mc-pay-kind', ctx.kind); } catch (e) {}
+    window.location.href = res.url;      // iKhokha's secure payment page
+  } catch (err) {
+    if (heldId) { await _supa.from('bookings').update({ status: 'cancelled' }).eq('id', heldId).eq('status', 'pending_payment'); }
+    toast(err.message, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = 'Pay Now'; }
+    if (typeof loadTakenSlots === 'function') loadTakenSlots();
+  }
+}
+
+/* Back from iKhokha: ?pay=success|failed|cancelled&pid=<payment id> */
+async function _handlePaymentReturn() {
+  const q = new URLSearchParams(window.location.search);
+  const state = q.get('pay'), pid = q.get('pid');
+  if (!state) return;
+  history.replaceState(null, '', window.location.pathname);
+  let kind = 'consultation';
+  try { kind = sessionStorage.getItem('mc-pay-kind') || kind; sessionStorage.removeItem('mc-pay-kind'); } catch (e) {}
+  if (state !== 'success') {
+    if (pid) { try { await _payFn({ action: 'check', payment_id: pid }); } catch (e) {} }
+    toast(state === 'cancelled' ? 'Payment cancelled. Nothing was charged.' : 'The payment did not go through. Please try again.', 'error');
+    await loadBookings(); if (typeof loadTakenSlots === 'function') loadTakenSlots();
+    return;
+  }
+  toast('Confirming your payment…', 'info');
+  let result = null;
+  for (let i = 0; i < 8 && pid; i++) {
+    try { result = await _payFn({ action: 'check', payment_id: pid }); } catch (e) { result = null; }
+    if (result && result.status === 'paid') break;
+    await new Promise(function(r) { setTimeout(r, 2500); });
+  }
+  await loadBookings(); await loadInvoices(); await loadQuotes();
+  if (typeof renderDashboard === 'function') renderDashboard();
+  if (!result || result.status !== 'paid') {
+    toast('We are still waiting for iKhokha to confirm your payment. It will show here shortly.', 'info');
+    return;
+  }
+  kind = result.kind || kind;
+  if (kind === 'consultation') {
+    toast('Consultation paid and booked ✓ Your invoice is under My Invoices.', 'success');
+    showTab('my-appts');
+    const b = S.appointments.find(function(a) { return a.id === result.booking_id; });
+    if (b && typeof showCalendarPrompt === 'function') {
+      setTimeout(function() { showCalendarPrompt({ date: b.date, slot: b.slot, appointment_type: b.apptType, client_name: b.name }); }, 1500);
+    }
+  } else if (kind === 'deposit') {
+    toast('Deposit received, thank you! Your order is confirmed ✓', 'success'); showTab('my-invoices');
+  } else {
+    toast('Paid in full, thank you! Your tax invoice is under My Invoices ✓', 'success'); showTab('my-invoices');
+  }
 }
 
 async function loadTakenSlots() {
@@ -662,7 +722,7 @@ async function loadBookings() {
     S.appointments = []; 
     return;
   }
-  S.appointments = result.data.map(_mapBooking);
+  S.appointments = result.data.filter(function(b){ return b.status !== 'pending_payment'; }).map(_mapBooking);
   console.log('[loadBookings] Mapped appointments:', S.appointments);
 }
 

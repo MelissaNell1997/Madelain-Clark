@@ -1027,7 +1027,7 @@ function waConfirmUrl(b){const n=waNum(b.phone);if(n.length<9)return "";const fi
 function waRemindUrl(b){const n=waNum(b.phone);if(n.length<9)return "";const first=String(b.name||"").split(" ")[0];
  return "https://wa.me/"+n+"?text="+encodeURIComponent(`Hi ${first}, a friendly reminder of your appointment at Madelain Clark today at ${b.slot}. 📍 408 Kingsway Rd, eManzimtoti. See you soon!`)}
 function bkRow(b,acts,noDate){const cx=b.status==="cancelled";return `<div class="row bkrow" style="${cx?"opacity:.55":""}"><div class="bk-time">${esc(b.slot)}</div><div class="grow"><div class="t">${esc(b.name)} · ${BT[b.appointment_type]||"Consultation"}</div><div class="m">${noDate?"":fd(b.date)+" · "}${esc(b.phone)}${b.company?" · event date "+esc(b.company):""}${b.reason?" · "+esc(b.reason):""}</div></div>${cx?`<span class="pill p-unpaid">Cancelled</span>`:bkPay(b)}${acts?`<div class="acts bk-acts">${acts}</div>`:""}</div>`}
-async function loadBookings(){const{data,error}=await sb.from("bookings").select("*").order("date");if(!error)BK.list=data||[]}
+async function loadBookings(){const{data,error}=await sb.from("bookings").select("*").neq("status","pending_payment").order("date");if(!error)BK.list=data||[]}
 function vBookings(){
  const td=today();let L=BK.list;
  if(BK.date)L=L.filter(b=>b.date===BK.date);else if(BK.filter==="up")L=L.filter(b=>b.date>=td&&b.status!=="cancelled");else if(BK.filter==="today")L=L.filter(b=>b.date===td);
