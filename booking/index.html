@@ -491,7 +491,7 @@
 <script src="Java.js"></script>
 <script src="supabase.js"></script>
 <script>try{selectApptType(document.getElementById("bk-type").value)}catch(e){}
-if(window.APPOINTLY_CONFIG&&APPOINTLY_CONFIG.GOOGLE_LOGIN){["google-btn","google-div"].forEach(i=>{const e=document.getElementById(i);if(e)e.classList.remove("hidden")})}</script>
+if(typeof APPOINTLY_CONFIG!=="undefined"&&APPOINTLY_CONFIG.GOOGLE_LOGIN){["google-btn","google-div"].forEach(i=>{const e=document.getElementById(i);if(e)e.classList.remove("hidden")})}</script>
 </body>
  
 </html>
