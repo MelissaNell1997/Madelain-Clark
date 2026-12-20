@@ -100,7 +100,7 @@ textarea{min-height:110px;resize:vertical}
 @media(max-width:700px){.cl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-card{padding:14px}.cl-hero .acts{width:100%}}
 .cl-st{text-align:right;white-space:nowrap}.cl-st small{display:block;color:var(--mute);font-size:12px;margin-top:5px}.cl-pill{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;border-radius:20px;padding:5px 12px;border:1px solid}.cl-pill.ok{color:#4f7a55;border-color:#bcd3bf;background:#f1f7f1}.cl-pill.prog{color:#8a6a3c;border-color:#e2cfae;background:#fbf6ec}.cl-pill.bad{color:#a2483e;border-color:#e6c0ba;background:#fbf1ef}.cl-pill.mute{color:var(--mute);border-color:var(--line);background:var(--soft)}
 .cl-table{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.cl-th,.cl-tr{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(140px,.9fr) minmax(180px,1.3fr) minmax(170px,1fr);gap:20px;align-items:center;padding:18px 24px}
+.cl-th,.cl-tr{display:grid;grid-template-columns:minmax(100px,.55fr) minmax(170px,1.2fr) minmax(140px,.9fr) minmax(180px,1.3fr) minmax(170px,1fr);gap:20px;align-items:center;padding:18px 24px}
 .cl-th{background:var(--soft);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);font-weight:700;padding-top:13px;padding-bottom:13px;border-bottom:1px solid var(--line)}
 .cl-tr{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;cursor:pointer}.cl-tr:last-child{border-bottom:0}.cl-tr:hover{background:#faf6f2;box-shadow:none;transform:none}
 .cl-sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12.5px;color:var(--mute)}
@@ -841,10 +841,11 @@ function vClients(){
  return `<div class="top"><div><h1>Clients</h1><p class="sub">${L.length} client${L.length==1?"":"s"} · contacts, history and what each one owes.</p></div><button class="btn" data-act="newcli">+ New client</button></div>
  ${!L.length?`<div class="card"><p class="sub" style="margin:0">No clients yet. Tap <b>+ New client</b> to add your first one.</p></div>`:`
  <div class="cl-search"><input id="clq" type="search" placeholder="Search by name, code, phone or email" value="${esc(CLQ)}" oninput="CLQ=this.value;const q=this.value.toLowerCase();document.querySelectorAll('.cl-card').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')"></div>
- <div class="cl-table"><div class="cl-th"><div>Client</div><div>Contact number</div><div>Email</div><div>Status</div></div>${L.map(c=>{const wd=wedOf(c),st=clStatus(c);
+ <div class="cl-table"><div class="cl-th"><div>Account no.</div><div>Client</div><div>Contact number</div><div>Email</div><div>Status</div></div>${L.map(c=>{const wd=wedOf(c),st=clStatus(c);
   const s=[c.name,c.code,c.phone,c.email].join(" ").toLowerCase();
   return `<div class="cl-card cl-tr" data-go="client" data-id="${c.id}" data-s="${esc(s)}" ${CLQ&&!s.includes(CLQ.toLowerCase())?'style="display:none"':""}>
-   <div class="cl-c1"><div class="cl-n">${esc(c.name)}</div><div class="cl-sub">${c.code?`<span class="cl-code">${esc(c.code)}</span>`:""}${wd?`<span>Wedding ${esc(wd)}</span>`:""}</div></div>
+   <div class="cl-c cl-acc" data-l="Account no.">${c.code?`<span class="cl-code">${esc(c.code)}</span>`:"<span class='cl-none'>–</span>"}</div>
+   <div class="cl-c1"><div class="cl-n">${esc(c.name)}</div>${wd?`<div class="cl-sub"><span>Wedding ${esc(wd)}</span></div>`:""}</div>
    <div class="cl-c" data-l="Contact number">${esc(c.phone)||"<span class='cl-none'>–</span>"}</div>
    <div class="cl-c cl-em" data-l="Email">${esc(c.email)||"<span class='cl-none'>–</span>"}</div>
    <div class="cl-c cl-st" data-l="Status"><span class="cl-pill ${st[1]}">${esc(st[0])}</span>${st[2]?`<small>${esc(st[2])}</small>`:""}</div></div>`}).join("")}</div>`}`;
