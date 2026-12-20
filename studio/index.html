@@ -804,14 +804,14 @@ function totalsHTML(t,i){return `<div><span>Products</span><b>${R(t.m)}</b></div
 function vClients(){
  return `<div class="top"><div><h1>Clients</h1><p class="sub">Contacts, history and what each client owes.</p></div><button class="btn" data-act="newcli">+ New client</button></div>
  ${!S.clients.length?`<div class="card"><p class="sub" style="margin:0">No clients yet. Tap <b>+ New client</b> to add your first one.</p></div>`:""}<div class="card" ${!S.clients.length?"hidden":""}>${S.clients.map(c=>{const inv=S.invoices.filter(i=>i.clientId===c.id),b=inv.reduce((t,i)=>t+tot(i).bal,0),jb=S.jobs.filter(j=>j.clientId===c.id).length;
-  return `<div class="row" data-go="client" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name)}</div><div class="m">${esc(c.phone)} · ${inv.length} invoice${inv.length==1?"":"s"}</div></div><div class="amt" style="color:${b>0?"var(--bad)":"var(--ok)"}">${b>0?R(b):"Paid up"}</div></div>`}).join("")}</div>`;
+  return `<div class="row" data-go="client" data-id="${c.id}"><div class="grow"><div class="t">${esc(c.name)}</div><div class="m">${c.code?esc(c.code)+" · ":""}${esc(c.phone)} · ${inv.length} invoice${inv.length==1?"":"s"}</div></div><div class="amt" style="color:${b>0?"var(--bad)":"var(--ok)"}">${b>0?R(b):"Paid up"}</div></div>`}).join("")}</div>`;
 }
 function vClient(){
  const c=S.clients.find(x=>x.id===route.id);if(!c)return vClients();
  const inv=S.invoices.filter(i=>i.clientId===c.id),jb=S.jobs.filter(j=>j.clientId===c.id);
  const b=inv.reduce((t,i)=>t+tot(i).bal,0),billed=inv.reduce((t,i)=>t+tot(i).total,0);
  const tabs=`<div class="tabs" style="margin-bottom:16px"><button class="${route.tab!=="stmt"?"on":""}" data-tab="edit">Details</button><button class="${route.tab==="stmt"?"on":""}" data-tab="stmt">Statement</button></div>`;
- const head=`<div class="top"><div><h1>${esc(c.name)}</h1><p class="sub">Billed ${R(billed)} · Owes <b style="color:${b>0?"var(--bad)":"var(--ok)"}">${R(b)}</b></p></div>
+ const head=`<div class="top"><div><h1>${esc(c.name)}</h1><p class="sub">${c.code?`Customer code <b>${esc(c.code)}</b> · `:""}Billed ${R(billed)} · Owes <b style="color:${b>0?"var(--bad)":"var(--ok)"}">${R(b)}</b></p></div>
  <div class="acts"><button class="btn ghost" data-act="newquotefor" data-id="${c.id}">+ Quote</button><button class="btn ghost" data-act="pdf" data-id="${c.id}" data-kind="statement">${I.pdf} PDF</button><button class="btn wa" data-act="send" data-id="${c.id}" data-kind="statement">${I.wa} Send statement</button></div></div>${tabs}`;
  if(route.tab==="stmt")return head+statement(c);
  return head+`<div class="grid g2"><div class="card">
@@ -839,7 +839,7 @@ function invDoc(i){
  totals.push(["Total",R(t.total),"tot"]);
  S.payments.filter(p=>p.invoiceId===i.id).sort((a,b)=>a.date.localeCompare(b.date)).forEach(p=>{const r=p.ref||"",lb=/deposit/i.test(r)?"Deposit paid":/balance/i.test(r)?"Balance paid":"Payment received";const dt=new Date(p.date+"T00:00:00").toLocaleDateString("en-ZA",{day:"numeric",month:"short"});totals.push([lb+" · "+dt,"– "+R(p.amount),"pd"])});
  totals.push([t.total>0&&t.bal<=0.004?"Paid in full":"Balance due",R(t.bal),"bal"]);
- return{descLabel:"DESCRIPTION",billLabel:"BILL TO",terms:P.terms,title:t.total>0&&t.bal<=0.004?"TAX INVOICE":"PRO FORMA INVOICE",meta:[["INVOICE NO.",P.prefix+i.no],["DATE",fd(i.date)]],c,desc:i.description,notes:(i.notes||"").split("\n").map(x=>x.trim()).filter(Boolean),rows,totals,ref:"INV "+P.prefix+i.no,file:`Invoice_${P.prefix}${i.no}_${c.name}`.replace(/[^\w]+/g,"_")+".pdf"}
+ return{descLabel:"DESCRIPTION",billLabel:"BILL TO",terms:P.terms,title:t.total>0&&t.bal<=0.004?"TAX INVOICE":"PRO FORMA INVOICE",meta:[["INVOICE NO.",P.prefix+i.no],["DATE",fd(i.date)]],c,desc:i.description,notes:(i.notes||"").split("\n").map(x=>x.trim()).filter(Boolean),rows,totals,ref:c.code||("INV "+P.prefix+i.no),file:`Invoice_${P.prefix}${i.no}_${c.name}`.replace(/[^\w]+/g,"_")+".pdf"}
 }
 function stmtDoc(c){
  const P=S.profile,ev=[];
@@ -848,7 +848,7 @@ function stmtDoc(c){
  const rows=ev.map(e=>{run+=e.dr-e.cr;inv+=e.dr;pd+=e.cr;return[fd(e.d),e.t,e.dr?R(e.dr):"",e.cr?R(e.cr):"",R(run)]});
  const age=d=>Math.floor((new Date(today())-new Date(d))/864e5),bk=[0,0,0,0];
  S.invoices.filter(i=>i.clientId===c.id).forEach(i=>{const b=tot(i).bal,a=age(i.date);bk[a<=30?0:a<=60?1:a<=90?2:3]+=b});
- return{title:"STATEMENT",meta:[["STATEMENT DATE",fd(today())]],c,rows,inv,pd,due:run,ageing:[["Current",R(bk[0])],["31-60 days",R(bk[1])],["61-90 days",R(bk[2])],["90+ days",R(bk[3])]],ref:c.name,file:`Statement_${c.name}_${today()}`.replace(/[^\w]+/g,"_")+".pdf"}
+ return{title:"STATEMENT",meta:[["STATEMENT DATE",fd(today())]],c,rows,inv,pd,due:run,ageing:[["Current",R(bk[0])],["31-60 days",R(bk[1])],["61-90 days",R(bk[2])],["90+ days",R(bk[3])]],ref:c.code||c.name,file:`Statement_${c.name}_${today()}`.replace(/[^\w]+/g,"_")+".pdf"}
 }
 
 function headHTML(D){const P=S.profile;const addr=P.address||"408 Kingsway Rd, eManzimtoti, 4126";return `<div class="ph2"><img class="wm" src="${LOGO}" alt="${esc(P.name||"Madelain Clark")}"><div class="tag">Bridal Couture</div>
@@ -866,7 +866,7 @@ function quoteDoc(q){
  const totals=[];{const cs=[["Products",t.m,q.materials],["Services",t.l,q.labour],["Extras",t.s,q.sundries||[]]].filter(c=>c[2].length);if(cs.length>1)cs.forEach(c=>totals.push([c[0],R(c[1])]))}
  if(q.vat)totals.push(["Subtotal (excl. VAT)",R(t.sub)],["VAT 15%",R(t.vat)]);
  totals.push(["Quote total",R(t.total),"bal"]);if(+q.deposit)totals.push([q.deposit+"% deposit to confirm",R(t.total*q.deposit/100),"pd"]);
- return{descLabel:"THE DESIGN",billLabel:"QUOTE FOR",terms:P.quoteTerms||"",title:"QUOTATION",meta:[["QUOTE NO.",qno(q)],["DATE",fd(q.date)],["VALID UNTIL",q.validUntil?fd(q.validUntil):"-"]],c,desc:q.description,notes:(q.notes||"").split("\n").map(x=>x.trim()).filter(Boolean),rows,totals,ref:"Quote "+qno(q),file:`Quote_${qno(q)}_${c.name}`.replace(/[^\w]+/g,"_")+".pdf"};
+ return{descLabel:"THE DESIGN",billLabel:"QUOTE FOR",terms:P.quoteTerms||"",title:"QUOTATION",meta:[["QUOTE NO.",qno(q)],["DATE",fd(q.date)],["VALID UNTIL",q.validUntil?fd(q.validUntil):"-"]],c,desc:q.description,notes:(q.notes||"").split("\n").map(x=>x.trim()).filter(Boolean),rows,totals,ref:c.code||("Quote "+qno(q)),file:`Quote_${qno(q)}_${c.name}`.replace(/[^\w]+/g,"_")+".pdf"};
 }
 function paper(i){return paperDoc(invDoc(i))}
 function paperDoc(D){
@@ -1134,8 +1134,8 @@ function sendModal(id,kind){
  if(kind==="statement"){c=S.clients.find(x=>x.id===id);const D=stmtDoc(c);
   msg=`Hi ${c.contact||c.name},\n\nPlease find your statement from ${P.name} attached (PDF).\nAmount due: ${R(D.due)}\n\nThank you,\n${P.owner}`}
  else if(kind==="quote"){const q=S.quotes.find(x=>x.id===id),t=qtot(q);c=cli(q.clientId);
-  msg=`Hi ${c.contact||c.name},\n\nThank you for the opportunity. Please find quote ${qno(q)} from ${P.name} attached (PDF).\n${q.description?q.description+"\n":""}Quote total: ${R(t.total)}${q.validUntil?`\nValid until: ${fd(q.validUntil)}`:""}${P.bank&&P.acc?`\n\nPrefer EFT? ${P.accName?P.accName+" | ":""}${P.bank} | Acc ${P.acc}${P.branch?" | Branch "+P.branch:""} | Ref ${qno(q)}`:""}\n\nJust reply to this message to accept, or let me know if you have any questions.\n\nThank you,\n${P.owner}`}
- else{const i=S.invoices.find(x=>x.id===id),t=tot(i);const eft=P.bank&&P.acc?`\n\nEFT: ${P.accName?P.accName+" | ":""}${P.bank} | Acc ${P.acc}${P.branch?" | Branch "+P.branch:""} | Ref INV ${P.prefix}${i.no}`:"";c=cli(i.clientId);
+  msg=`Hi ${c.contact||c.name},\n\nThank you for the opportunity. Please find quote ${qno(q)} from ${P.name} attached (PDF).\n${q.description?q.description+"\n":""}Quote total: ${R(t.total)}${q.validUntil?`\nValid until: ${fd(q.validUntil)}`:""}${P.bank&&P.acc?`\n\nPrefer EFT? ${P.accName?P.accName+" | ":""}${P.bank} | Acc ${P.acc}${P.branch?" | Branch "+P.branch:""} | Ref ${c.code||qno(q)}`:""}\n\nJust reply to this message to accept, or let me know if you have any questions.\n\nThank you,\n${P.owner}`}
+ else{const i=S.invoices.find(x=>x.id===id),t=tot(i);const eft=P.bank&&P.acc?`\n\nEFT: ${P.accName?P.accName+" | ":""}${P.bank} | Acc ${P.acc}${P.branch?" | Branch "+P.branch:""} | Ref ${c.code||("INV "+P.prefix+i.no)}`:"";c=cli(i.clientId);
   msg=kind==="reminder"?`Hi ${c.contact||c.name},\n\nFriendly reminder that invoice ${P.prefix}${i.no} has a balance of ${R(t.bal)} outstanding. The invoice is attached again (PDF).${eft}\n\nThank you,\n${P.owner}`
   :`Hi ${c.contact||c.name},\n\nPlease find invoice ${P.prefix}${i.no} from ${P.name} attached (PDF).\nTotal: ${R(t.total)}${t.paid?`\nPaid: ${R(t.paid)}\nBalance due: ${R(t.bal)}`:""}${t.bal>0.004?eft:""}\n\nThank you,\n${P.owner}`}
  const docKind=kind==="statement"?"statement":kind==="quote"?"quote":"invoice";
@@ -1335,7 +1335,7 @@ async function load(){
  const fresh=!p||(!p.business_name&&!p.owner_name&&!p.bank_name&&!p.phone);
  S={
   profile:p?{name:p.business_name,owner:p.owner_name,phone:p.phone,email:p.email,reg:p.company_reg,plumberReg:p.plumber_reg,vat:p.vat_enabled,vatNo:p.vat_number,bank:p.bank_name,acc:p.account_no,branch:p.branch_code,accName:p.account_name,prefix:p.invoice_prefix||"",nextInv:p.next_invoice_no,nextJob:p.next_job_no,nextQuote:p.next_quote_no||1,quoteTerms:p.quote_terms||DEFAULT_PROFILE.quoteTerms,terms:p.terms,logoPath:p.logo_path}:{...DEFAULT_PROFILE},
-  clients:c.map(x=>({id:x.id,name:x.name,contact:x.contact_person,phone:x.phone,email:x.email,address:x.address,notes:x.notes})),
+  clients:c.map(x=>({id:x.id,code:x.customer_code||"",name:x.name,contact:x.contact_person,phone:x.phone,email:x.email,address:x.address,notes:x.notes})),
   jobs:j.map(x=>({id:x.id,no:x.job_no,clientId:x.client_id,date:x.job_date||"",site:x.site,status:JB[x.status]||"open",invoiceId:x.invoice_id,description:x.description,notes:x.work_notes,...lines("job_card_id",x.id)})),
   invoices:i.map(x=>({id:x.id,no:x.invoice_no,clientId:x.client_id,jobId:x.job_card_id,date:x.invoice_date,vat:x.vat_enabled,description:x.description,notes:x.notes,sent:x.sent_at?x.sent_at.slice(0,10):null,...lines("invoice_id",x.id)})),
   quotes:qq.map(x=>({id:x.id,no:x.quote_no,clientId:x.client_id,date:x.quote_date,validUntil:x.valid_until||"",status:x.status,vat:x.vat_enabled,description:x.description,notes:x.notes,jobId:x.job_card_id,invoiceId:x.invoice_id,deposit:x.deposit_pct==null?50:+x.deposit_pct,sent:x.sent_at?x.sent_at.slice(0,10):null,...lines("quote_id",x.id)})),

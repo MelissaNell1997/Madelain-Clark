@@ -813,7 +813,7 @@ function downloadInvoice(id){
 }
 function setInvPay(fn,label){const b=document.getElementById('inv-pay');if(!b)return;if(fn){b.style.display='';b.textContent=label;b.onclick=()=>{closeModal('invoice-modal');fn()}}else b.style.display='none'}
 /* EFT details: shown on quotations and pro forma invoices only (never on a tax invoice) */
-function eftHTML(ref){const b=S.bank;if(!b||!(b.bank_name&&b.account_no))return '';
+function eftHTML(ref){ref=S.custCode||ref;const b=S.bank;if(!b||!(b.bank_name&&b.account_no))return '';
   const rows=[['Account name',b.account_name],['Bank',b.bank_name],['Account no',b.account_no],['Branch code',b.branch_code],['Reference',ref]].filter(r=>r[1]);
   return `<div class="inv-sec inv-eft"><div class="inv-lbl">Prefer to pay by EFT?</div><div class="eft-grid">${rows.map(r=>`<div><span>${r[0]}</span>${escH(r[1])}</div>`).join('')}</div><p>Please use the reference above so Madelain can match your payment.</p></div>`;}
 function openInvoice(id){_invOpen=id;
