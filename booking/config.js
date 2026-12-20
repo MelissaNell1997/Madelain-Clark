@@ -10,6 +10,6 @@ const APPOINTLY_CONFIG = {
   CONSULTATION_FEE  : 350,                         // rand
   PAYMENT_LINK      : '',
   ONLINE_PAYMENTS   : false,   // true once iKhokha is connected (consultations + deposits + balances)
-  GOOGLE_LOGIN      : false,   // true once Google sign-in is switched on in Supabase
+  GOOGLE_LOGIN: true,   // true once Google sign-in is switched on in Supabase
   STUDIO_WHATSAPP   : '27825051093',
 };
