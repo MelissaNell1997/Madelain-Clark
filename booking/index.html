@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta name="theme-color" content="#5b4837"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Madelain Clark"/>
+  <meta name="application-name" content="Madelain Clark"/>
+
+  <!-- ── PWA Manifest & Icons ── -->
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png"/>
+  <link rel="apple-touch-icon" sizes="152x152" href="icon.png"/>
+  <link rel="apple-touch-icon" sizes="120x120" href="icon.png"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icon.png"/>
+  <link rel="icon" type="image/png" sizes="512x512" href="icon.png"/>
+  <link rel="shortcut icon" href="icon.png"/>
+ <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Madelain Clark"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+ 
+<title>Madelain Clark · Book a Consultation</title>
+<meta name="description" content="Book a bridal couture consultation with Madelain Clark, eManzimtoti."/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&family=Great+Vibes&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+ 
+<!-- ── Supabase JS SDK ── -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+ 
+<!-- ══ LANDING ══ -->
+<div id="screen-landing" class="screen active">
+  <div class="land-photo" aria-hidden="true"><span>Bridal Couture &nbsp;·&nbsp; eManzimtoti</span></div>
+  <div class="land-wrap">
+  <div class="land-logo">Madelain Clark</div>
+  <div class="land-rule"></div>
+  <p class="land-sub">Bridal Couture &nbsp;·&nbsp; Consultations</p>
+  <p class="land-intro">Begin your gown journey with a private consultation at the studio.</p>
+  <div class="land-btns">
+    <button class="btn-land" onclick="showScreen('auth')">Book a Consultation</button>
+    <button class="btn-land-admin" onclick="location.href=APPOINTLY_CONFIG.STUDIO_URL">Studio login</button>
+  </div>
+  
+  <div class="land-info">
+    <div class="linfo">Mon – Fri &nbsp;·&nbsp; 9am – 4pm</div>
+    <div class="linfo">408 Kingsway Rd, eManzimtoti</div>
+    <div class="linfo"><a href="https://wa.me/27825051093" target="_blank" rel="noopener">+27 82 505 1093</a></div>
+  </div>
+  <a class="land-back" href="https://melissanell1997.github.io/Madelain-Clark/">← Back to website</a>
+  <p class="land-credit">Powered by Appointly · a product of Tidal Tech Solutions</p>
+  </div>
+</div>
+ 
+<!-- ══ Client AUTH ══ -->
+<div id="screen-auth" class="screen" style="display:none">
+  <div class="land-photo auth-photo" aria-hidden="true"></div>
+  <div class="auth-panel">
+    <div class="auth-head">
+      <button class="back-btn" onclick="showScreen('landing')">← Back</button>
+      <div class="auth-head-title">Madelain Clark</div>
+      <p>Consultation Booking</p>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button class="atab active" id="atab-login" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="atab" id="atab-reg" onclick="switchAuthTab('register')">Register</button>
+      </div>
+ 
+      <!-- LOGIN -->
+      <div id="auth-login-form">
+        <button class="btn btn-google hidden" id="google-btn" onclick="googleLogin()">
+          <svg width="17" height="17" viewBox="0 0 18 18"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+          Continue with Google
+        </button>
+        <div class="divider hidden" id="google-div">or with email</div>
+        <div class="fg"><label>Email</label><input type="email" id="li-email" placeholder="you@example.com"/></div>
+        <div class="fg pw-wrap"><label>Password</label><input type="password" id="li-pass" placeholder="••••••••"/><button type="button" class="pw-eye" onclick="togglePw('li-pass',this)" aria-label="Show password">👁</button></div>
+        <button class="btn btn-teal btn-full" onclick="doLogin()">Sign In</button>
+        <div style="text-align:center;margin-top:10px">
+          <a id="forgot-pw-link" onclick="doForgotPassword()" style="font-size:.8rem;color:var(--gold);cursor:pointer;text-decoration:underline">Forgot your password?</a>
+        </div>
+      </div>
+ 
+      <!-- REGISTER -->
+      <div id="auth-reg-form" class="hidden">
+        <div class="fg-row">
+          <div class="fg"><label>First Name</label><input type="text" id="rg-first" placeholder="First name"/></div>
+          <div class="fg"><label>Last Name</label><input type="text" id="rg-last" placeholder="Surname"/></div>
+        </div>
+        <div class="fg"><label>Email</label><input type="email" id="rg-email" placeholder="you@example.com"/></div>
+        <div class="fg"><label>Phone / WhatsApp</label><input type="tel" id="rg-phone" placeholder="+27 82 000 0000"/></div>
+        <div class="fg"><label>Wedding / Event Date <span class="opt">(optional)</span></label><input type="date" id="rg-company"/></div>
+        <div class="fg pw-wrap"><label>Password</label><input type="password" id="rg-pass" placeholder="Create password"/><button type="button" class="pw-eye" onclick="togglePw('rg-pass',this)" aria-label="Show password">👁</button></div>
+        <button class="btn btn-teal btn-full" onclick="doRegister()">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══ FORGOT PASSWORD MODAL ══ -->
+<div class="modal-overlay" id="forgot-pw-modal">
+  <div class="modal">
+    <div class="modal-head teal"><h3>🔑 Reset Password</h3><p>We'll send a recovery link to your email</p></div>
+    <div class="modal-body">
+      <div id="forgot-pw-form">
+        <div class="fg">
+          <label>Email Address</label>
+          <input type="email" id="forgot-pw-email" placeholder="you@example.com"/>
+        </div>
+        <p style="font-size:.78rem;color:var(--muted);margin-bottom:4px">A password reset link will be sent to this address if it exists in our system.</p>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeModal('forgot-pw-modal')">Cancel</button>
+          <button class="btn btn-teal" onclick="doForgotPasswordSubmit()">Send Reset Link</button>
+        </div>
+      </div>
+      <div id="forgot-pw-sent" class="hidden" style="text-align:center;padding:20px 0">
+        <div style="font-size:2.5rem;margin-bottom:10px">📧</div>
+        <h4 style="color:var(--gold);margin-bottom:8px">Check your inbox!</h4>
+        <p style="font-size:.85rem;color:var(--muted)">If an account exists for <strong id="forgot-pw-sent-email" style="color:#fff"></strong>, a reset link has been sent.</p>
+        <button class="btn btn-teal" style="margin-top:18px" onclick="closeModal('forgot-pw-modal')">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══ ADMIN LOGIN MODAL ══ -->
+<div class="modal-overlay" id="admin-login-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Studio Login</h3><p>For Madelain Clark only</p></div>
+    <div class="modal-body">
+      
+      <div class="fg"><label>Password</label><input type="password" id="adm-pass" placeholder="••••••••"/></div>
+      
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('admin-login-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="doAdminLogin()">Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══ PAYMENT MODAL (consultation fee) ══ -->
+<div class="modal-overlay" id="payment-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Pay Now</h3><p id="pay-sub">Your consultation is booked once payment is received</p></div>
+    <div class="modal-body pay-body">
+      <p id="pay-summary" style="margin-bottom:6px"></p>
+      <div class="pay-amount" id="pay-amount">R350</div>
+      <button class="btn btn-teal btn-full" style="margin-top:14px;padding:16px" onclick="startPayment()">Pay Now</button>
+      <p style="font-size:.72rem;color:#93806f;margin-top:10px;letter-spacing:.04em">Secure card, Instant EFT or Apple / Google Pay through iKhokha</p>
+      <button class="pay-back" onclick="cancelPayment()">← Go back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ INVOICE MODAL ══ -->
+<div class="modal-overlay" id="invoice-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-body"><div class="inv-paper" id="inv-paper"></div>
+      <div class="modal-footer"><button class="btn btn-outline" onclick="downloadInvoice()">⬇ Download PDF</button><button class="btn btn-teal" id="inv-pay" style="display:none"></button><button class="btn btn-outline" onclick="closeModal('invoice-modal')">Close</button></div></div>
+  </div>
+</div>
+
+<!-- ══ RESCHEDULE / CANCEL MODAL ══ -->
+<div class="modal-overlay" id="reschedule-modal">
+  <div class="modal">
+    <div class="modal-head warn"><h3>⚠️ Cancel or Reschedule?</h3><p>Please choose an option below</p></div>
+    <div class="modal-body">
+      <p style="font-size:.88rem;color:var(--muted);margin-bottom:18px">
+        Before you cancel, would you like to reschedule to a different date or time instead?
+      </p>
+      <div id="reschedule-fields">
+        <div class="fg-row">
+          <div class="fg"><label>New Date</label><input type="date" id="rsch-date"/></div>
+          <div class="fg">
+            <label>New Time Slot</label>
+            <select id="rsch-slot">
+              <option value="">Select time…</option><option>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>12:00</option><option>12:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap">
+        <button class="btn btn-outline" onclick="closeModal('reschedule-modal')">Keep Appointment</button>
+        <button class="btn btn-danger" onclick="doCancel()">Cancel Appointment</button>
+        <button class="btn btn-teal" onclick="doReschedule()">✓ Reschedule</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══ ADMIN MANUAL BOOKING MODAL ══ -->
+<div class="modal-overlay" id="manual-book-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head teal"><h3>Add a Booking</h3><p>Capture a phone or WhatsApp booking</p></div>
+    <div class="modal-body">
+      <div class="fg-row">
+        <div class="fg"><label>Client Name</label><input type="text" id="mb-name" placeholder="Full name"/></div>
+        <div class="fg"><label>Phone / WhatsApp</label><input type="tel" id="mb-phone" placeholder="+27 82 000 0000"/></div>
+      </div>
+      <div class="fg"><label>Email (optional)</label><input type="email" id="mb-email" placeholder="client@email.com"/></div>
+      <input type="hidden" id="mb-member" value="1"/>
+      <div class="fg"><label>Type of Appointment</label>
+        <select id="mb-type"><option value="consultation">Consultation (R350)</option><option value="followup">Follow-up</option><option value="collection">Collection</option></select></div>
+      <div class="fg-row">
+        <div class="fg"><label>Date</label><input type="date" id="mb-date"/></div>
+        <div class="fg">
+          <label>Time Slot</label>
+          <select id="mb-slot"><option>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option><option>11:00</option><option>11:30</option><option>12:00</option><option>12:30</option><option>13:00</option><option>13:30</option><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option></select>
+        </div>
+      </div>
+      <div class="fg"><label>Reason for Visit</label><textarea id="mb-reason" rows="2" placeholder="e.g. wedding gown, fitting…"></textarea></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('manual-book-modal')">Cancel</button>
+        <button class="btn btn-teal" onclick="doManualBooking()">✓ Save Booking</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ══ MAIN APP ══ -->
+<div id="screen-app" class="screen" style="display:none">
+  <nav class="topbar">
+    <div class="topbar-brand">Madelain Clark</div>
+    <div class="tnav" id="client-nav">
+      <button class="tnav-btn active" data-tab="dashboard" onclick="showTab('dashboard')">Dashboard</button>
+      <button class="tnav-btn" data-tab="book" onclick="showTab('book')">Book Appointment</button>
+      <button class="tnav-btn" data-tab="my-appts" onclick="showTab('my-appts')">My Appointments</button>
+      <button class="tnav-btn" data-tab="my-quotes" onclick="showTab('my-quotes')">My Quotes</button>
+      <button class="tnav-btn" data-tab="my-invoices" onclick="showTab('my-invoices')">My Invoices</button>
+      <button class="tnav-btn" data-tab="profile" onclick="showTab('profile')">Profile</button>
+    </div>
+    <div class="tnav hidden" id="admin-nav">
+      <button class="tnav-btn active" data-tab="admin-home" onclick="showTab('admin-home')">Overview</button>
+      <button class="tnav-btn" data-tab="admin-schedule" onclick="showTab('admin-schedule')">Schedule</button>
+      <button class="tnav-btn" data-tab="admin-bookings" onclick="showTab('admin-bookings')">Bookings</button>
+      <button class="tnav-btn" data-tab="admin-clients" onclick="showTab('admin-clients')">Clients</button>
+    </div>
+    <div class="topbar-right">
+      <div class="av-btn" id="top-avatar">J</div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+      <button class="hamburger" id="hamburger-btn" onclick="toggleDrawer()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+ 
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer" id="mobile-drawer">
+    <!-- Client links -->
+    <div id="drawer-client">
+      <a onclick="drawerNav('dashboard')">🏠 &nbsp;Dashboard</a>
+      <a onclick="drawerNav('book')">📅 &nbsp;Book Appointment</a>
+      <a onclick="drawerNav('my-appts')">📋 &nbsp;My Bookings</a>
+      <a onclick="drawerNav('my-quotes')">📝 &nbsp;My Quotes</a>
+      <a onclick="drawerNav('my-invoices')">🧾 &nbsp;My Invoices</a>
+      <a onclick="drawerNav('profile')">👤 &nbsp;Profile</a>
+    </div>
+    <!-- Admin links -->
+    <div id="drawer-admin" style="display:none">
+      <a onclick="drawerNav('admin-home')">🏠 &nbsp;Overview</a>
+      <a onclick="drawerNav('admin-schedule')">📆 &nbsp;Schedule</a>
+      <a onclick="drawerNav('admin-bookings')">📋 &nbsp;Bookings</a>
+      <a onclick="drawerNav('admin-clients')">👥 &nbsp;Clients</a>
+    </div>
+    <div class="drawer-divider"></div>
+    <button class="drawer-logout" onclick="logout()">🚪 &nbsp;Logout</button>
+  </div>
+ 
+  <div class="app-body">
+ 
+    <!-- ──────── DASHBOARD ──────── -->
+    <div class="tab-panel active" id="tab-dashboard">
+      <!-- PWA Install Banner -->
+      <div class="pwa-banner" id="pwa-banner">
+        <div class="pwa-icon">✦</div>
+        <div class="pwa-text">
+          <h4>Add to Home Screen</h4>
+          <p>Install this portal as an app for quick access on your phone</p>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="triggerPWAInstall()">Install App</button>
+        <button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,.5)" onclick="document.getElementById('pwa-banner').style.display='none'">✕</button>
+      </div>
+      <div class="dash-hero">
+        <div>
+          <div class="hero-kicker">Madelain Clark &nbsp;·&nbsp; Bridal Couture</div>
+          <h2>Welcome, <span id="dash-name">there</span></h2>
+          <p>Everything for your gown, in one place.</p>
+        </div>
+        <button class="btn btn-teal" onclick="showTab('book')">+ Book an Appointment</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="sl">Upcoming</div><div class="sv" id="stat-up">0</div></div>
+        <div class="stat-box"><div class="sl">Past Visits</div><div class="sv" id="stat-past">0</div></div>
+        <div class="stat-box"><div class="sl">Total Bookings</div><div class="sv" id="stat-docs">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Your appointments</div>
+        <div id="dash-appt-list"></div>
+      </div>
+    </div>
+ 
+    <!-- ──────── BOOK ──────── -->
+    <div class="tab-panel" id="tab-book">
+      <button class="page-back-btn" onclick="showTab('dashboard')">← Back to Dashboard</button>
+      <div class="section-title">Book an Appointment</div>
+      <p class="section-sub">All appointments are with Madelain Clark at the studio, 408 Kingsway Rd, eManzimtoti. The R350 consultation fee is paid once, at your first consultation.</p>
+      <div class="booking-layout">
+        <!-- LEFT -->
+        <div>
+          <div id="doc-list" class="hidden"></div>
+          <div class="card mb14">
+            <div class="step-label">Step 1 — Type of Appointment</div>
+            <div class="fg" style="margin:0">
+              <select id="bk-type" onchange="selectApptType(this.value)">
+                <option value="consultation">Consultation (first visit, R350 fee)</option>
+                <option value="followup">Follow-up (no charge)</option>
+                <option value="collection">Collection (no charge)</option>
+              </select>
+              <p class="type-note" id="bk-type-note">Your first visit. The R350 consultation fee must be paid to secure the booking.</p>
+            </div>
+          </div>
+          <div class="card mb14">
+            <div class="step-label">Step 2 — Choose a Date</div>
+            <div class="cal-header">
+              <button class="cal-arr" onclick="changeMonth(-1)">‹</button>
+              <h4 id="cal-label"></h4>
+              <button class="cal-arr" onclick="changeMonth(1)">›</button>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+          <div class="card">
+            <div class="step-label">Step 3 — Pick a Time</div>
+            <p id="slot-hint" style="font-size:.8rem;color:var(--muted)">Choose a date first.</p>
+            <div class="slots-grid" id="slots-grid"></div>
+          </div>
+        </div>
+        <!-- RIGHT -->
+        <div>
+          <div class="card">
+            <div class="step-label">Step 4 — Your Details</div>
+            <div class="booking-summary" id="book-summary"></div>
+            <div class="fg"><label>Full Name</label><input type="text" id="bk-name" placeholder="Full name"/></div>
+            <div class="fg"><label>Phone / WhatsApp</label><input type="tel" id="bk-phone" placeholder="+27 82 000 0000"/></div>
+            <div class="fg"><label>Wedding / Event Date <span class="opt">(optional)</span></label><input type="date" id="bk-id"/></div>
+            <div class="fg"><label>What are you dreaming of?</label><textarea id="bk-reason" rows="3" placeholder="e.g. a lace A-line wedding gown, a matric dance dress…"></textarea></div>
+ 
+            <button class="btn btn-teal btn-full mt" onclick="confirmBooking()">Confirm Booking</button>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- ──────── MY APPOINTMENTS ──────── -->
+    <div class="tab-panel" id="tab-my-appts">
+      <button class="page-back-btn" onclick="showTab('dashboard')">← Back to Dashboard</button>
+      <div class="flex jb ac mb">
+        <div class="section-title" style="margin:0">My Appointments</div>
+      </div>
+      <div id="my-appt-list"></div>
+    </div>
+ 
+    <!-- ──────── MY QUOTES ──────── -->
+    <div class="tab-panel" id="tab-my-quotes">
+      <button class="page-back-btn" onclick="showTab('dashboard')">← Back to Dashboard</button>
+      <div class="section-title">My Quotes</div>
+      <p class="section-sub">Quotes from Madelain for your dress and accessories. Pay the 50% deposit online to confirm your order.</p>
+      <div id="my-quote-list"></div>
+    </div>
+
+    <!-- ──────── MY INVOICES ──────── -->
+    <div class="tab-panel" id="tab-my-invoices">
+      <button class="page-back-btn" onclick="showTab('dashboard')">← Back to Dashboard</button>
+      <div class="section-title">My Invoices</div>
+      <p class="section-sub">Your invoices appear here automatically. A pro forma invoice shows what is still due, and your tax invoice follows once everything is paid.</p>
+      <div id="my-inv-list"></div>
+    </div>
+
+    <!-- ──────── PROFILE ──────── -->
+    <div class="tab-panel" id="tab-profile">
+      <button class="page-back-btn" onclick="showTab('dashboard')">← Back to Dashboard</button>
+      <div class="profile-top">
+        <div class="prof-pic-wrap">
+          <div class="prof-pic" id="prof-pic-el">J</div>
+          <button class="pic-chg" onclick="document.getElementById('pic-file').click()">✏</button>
+          <input type="file" id="pic-file" accept="image/*" class="hidden" onchange="handlePicUpload(event)"/>
+        </div>
+        <div class="prof-meta">
+          <h2 id="prof-name-disp">Jane Doe</h2>
+          <p id="prof-email-disp">jane@example.com</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Edit Profile</div>
+        <div class="fg-row">
+          <div class="fg"><label>First Name</label><input type="text" id="pf-first"/></div>
+          <div class="fg"><label>Last Name</label><input type="text" id="pf-last"/></div>
+        </div>
+        <div class="fg"><label>Email</label><input type="email" id="pf-email"/></div>
+        <div class="fg"><label>Phone / WhatsApp</label><input type="tel" id="pf-phone"/></div>
+        <div class="fg"><label>Wedding / Event Date</label><input type="date" id="pf-id"/></div>
+        <button class="btn btn-teal mt" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </div>
+ 
+    <!-- ──────── ADMIN HOME ──────── -->
+    <div class="tab-panel" id="tab-admin-home">
+      <div class="section-title">Today at the Studio</div>
+      <div class="avail-bar" id="avail-bar"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px">
+        <button class="btn btn-teal" onclick="openModal('manual-book-modal');initManualBookModal()">+ Add a Booking</button>
+        <button class="btn btn-primary" onclick="showTab('admin-bookings')">📋 Bookings Register</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="sl">Total Bookings Today</div><div class="sv" id="adm-stat-today">0</div></div>
+        <div class="stat-box"><div class="sl">All Bookings</div><div class="sv" id="adm-stat-all">0</div></div>
+        <div class="stat-box"><div class="sl">Cancellations Today</div><div class="sv" id="adm-stat-cancel">0</div></div>
+        <div class="stat-box"><div class="sl">Active Clients</div><div class="sv" id="adm-stat-clients">0</div></div>
+      </div>
+    </div>
+ 
+    <!-- ──────── ADMIN SCHEDULE ──────── -->
+    <div class="tab-panel" id="tab-admin-schedule">
+      <button class="page-back-btn" onclick="showTab('admin-home')">← Back to Overview</button>
+      <div class="section-title">Schedule by Date</div>
+      <div class="admin-date-row">
+        <label>Select Date</label>
+        <input type="date" id="adm-date-picker" onchange="renderAdminScheduleForDate()"/>
+        <button class="btn btn-outline btn-sm" onclick="setAdminDateToday()">Today</button>
+      </div>
+      <div class="adm-doc-tabs hidden" id="adm-doc-tabs"></div>
+      <div class="card">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Time</th><th>Client</th><th>Phone</th><th>Event Date</th><th>Source</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="adm-schedule-body"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ──────── ADMIN BOOKINGS ──────── -->
+    <div class="tab-panel" id="tab-admin-bookings">
+      <button class="page-back-btn" onclick="showTab('admin-home')">← Back to Overview</button>
+      <div class="flex jb ac mb">
+        <div class="section-title" style="margin:0">Booking Register</div>
+        <button class="btn btn-teal btn-sm" onclick="openModal('manual-book-modal');initManualBookModal()">+ Add a Booking</button>
+      </div>
+      <div class="admin-date-row">
+        <label>Filter by Date</label>
+        <input type="date" id="adm-book-date" onchange="renderAdminBookings()"/>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('adm-book-date').value='';renderAdminBookings()">Upcoming</button>
+        <button class="btn btn-outline btn-sm" onclick="showAllBookingsIncPast()">Show History</button>
+      </div>
+      <div class="card">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Client</th><th>Phone</th><th>Event Date</th><th>Source</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="adm-bookings-body"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+    <!-- ──────── ADMIN CLIENTS ──────── -->
+    <div class="tab-panel" id="tab-admin-clients">
+      <button class="page-back-btn" onclick="showTab('admin-home')">← Back to Overview</button>
+      <div class="section-title">All Clients</div>
+      <div class="card">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Event Date</th><th>Source</th><th>Total Bookings</th></tr></thead>
+          <tbody id="adm-clients-body"></tbody>
+        </table>
+      </div>
+    </div>
+ 
+  </div>
+  <footer class="site-footer"><strong>Madelain Clark</strong> &nbsp;·&nbsp; 408 Kingsway Rd, eManzimtoti &nbsp;·&nbsp; <a href="https://melissanell1997.github.io/Madelain-Clark/">Website</a> &nbsp;·&nbsp; Powered by <a href="https://melissanell1997.github.io/Appointly-website/" target="_blank" rel="noopener">Appointly</a>, a product of Tidal Tech Solutions &nbsp;·&nbsp; © 2026</footer>
+</div>
+ 
+<div id="toasts"></div>
+
+</div>
+ 
+ 
+<!-- ── Supabase auth + booking functions ── -->
+<script src="config.js"></script>
+<script src="Java.js"></script>
+<script src="supabase.js"></script>
+<script>try{selectApptType(document.getElementById("bk-type").value)}catch(e){}
+if(window.APPOINTLY_CONFIG&&APPOINTLY_CONFIG.GOOGLE_LOGIN){["google-btn","google-div"].forEach(i=>{const e=document.getElementById(i);if(e)e.classList.remove("hidden")})}</script>
+</body>
+ 
+</html>

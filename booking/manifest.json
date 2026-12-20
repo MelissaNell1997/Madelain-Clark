@@ -1,0 +1,14 @@
+{
+  "name": "Madelain Clark - Book a Consultation",
+  "short_name": "Madelain Clark",
+  "description": "Book a bridal couture consultation with Madelain Clark",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f0ebe5",
+  "theme_color": "#5b4837",
+  "orientation": "portrait",
+  "scope": "./",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
