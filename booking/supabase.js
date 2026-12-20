@@ -309,6 +309,46 @@ async function doLogin() {
 /* ═══════════════════════════════════════════════════════════════
    GOOGLE OAUTH
    ═══════════════════════════════════════════════════════════════ */
+/* Google sign-in through Google's own button (ID token), so Google's
+   screen names Madelain Clark's site instead of the supabase.co address.
+   Falls back to the normal redirect if Google's script can't load. */
+let _gNonce = null;
+async function _sha256hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function initGoogleButton() {
+  const cid = APPOINTLY_CONFIG.GOOGLE_CLIENT_ID;
+  const holder = document.getElementById('google-gsi');
+  if (!cid || !holder || !(window.google && google.accounts && google.accounts.id)) return false;
+  _gNonce = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
+  google.accounts.id.initialize({
+    client_id: cid,
+    nonce: await _sha256hex(_gNonce),
+    use_fedcm_for_prompt: true,
+    callback: async function (resp) {
+      const r = await _supa.auth.signInWithIdToken({ provider: 'google', token: resp.credential, nonce: _gNonce });
+      if (r.error) { toast(r.error.message, 'error'); initGoogleButton(); }
+    },
+  });
+  holder.innerHTML = '';
+  google.accounts.id.renderButton(holder, {
+    theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with',
+    logo_alignment: 'center', width: Math.min(holder.offsetWidth || 340, 400),
+  });
+  holder.classList.remove('hidden');
+  document.getElementById('google-btn').classList.add('hidden');
+  return true;
+}
+window.addEventListener('load', function () {
+  if (typeof APPOINTLY_CONFIG !== 'undefined' && APPOINTLY_CONFIG.GOOGLE_LOGIN) {
+    let tries = 0;
+    (function waitGsi() {
+      initGoogleButton().then(function (ok) { if (!ok && ++tries < 20) setTimeout(waitGsi, 250); });
+    })();
+  }
+});
+
 async function googleLogin() {
   const result = await _supa.auth.signInWithOAuth({
     provider : 'google',
