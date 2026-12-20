@@ -456,7 +456,6 @@ input,select,textarea{border-radius:0!important}
   <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="aP" type="password" inputmode="numeric" autocomplete="current-password" minlength="6" placeholder="••••••" required><button type="button" class="eye" id="aEye" aria-label="Show PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <p id="aMsg" class="as-msg" role="status"></p>
   <button class="abtn" id="aGo" type="submit">Sign in</button>
-  <p class="as-alt"><span id="aAltT">First time here?</span> <button type="button" class="lnk" id="aSw">Set up the studio account</button></p>
   <div class="as-foot"><span>Powered by Office Buddy · a product of Tidal Tech Solutions</span></div>
  </form>
 </div>
@@ -1354,6 +1353,7 @@ let laT=0;const touch=()=>{const n=Date.now();if(n-laT<60000)return;laT=n;try{lo
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&USER&&lastActive()&&Date.now()-lastActive()>IDLE_MS){sb.auth.signOut();toast("Signed out after 4 days without use")}});
 async function enter(session){
  if(session?.user&&lastActive()&&Date.now()-lastActive()>IDLE_MS){try{localStorage.removeItem(LA_KEY)}catch(e){}await sb.auth.signOut();amsg("You were signed out after 4 days without use. Please sign in again.");session=null}
+ if(session?.user&&String(session.user.email||"").toLowerCase()!=="madelainclark@gmail.com"){await sb.auth.signOut();amsg("This page is only for Madelain Clark's studio. Clients sign in on the booking portal.","err");session=null}
  if(session?.user){laT=0;touch()}
  USER=session?.user||null;
  if(!USER){$("#boot").classList.remove("on");$("#auth").classList.add("on");return}
@@ -1384,7 +1384,7 @@ $("#aFg").onclick=async()=>{const em=$("#aE").value.trim();if(!em){amsg("Type yo
 $("#authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("#aE").value.trim(),pw=$("#aP").value;
  if(!em||!pw){amsg("Enter your email and PIN.","err");return}if(pw.length<6){amsg("Your PIN is at least 6 digits.","err");return}if(mode==="up"&&em.toLowerCase()!=="madelainclark@gmail.com"){amsg("Only the studio email (madelainclark@gmail.com) can be set up here. Clients book on the booking portal.","err");return}
  $("#aGo").disabled=true;amsg(mode==="in"?"Signing in…":"Creating account…");
- const r=mode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+ const r=await sb.auth.signInWithPassword({email:em,password:pw});
  $("#aGo").disabled=false;
  if(r.error){amsg(/invalid login/i.test(r.error.message)?"That email and PIN don't match. Try again or tap Forgot PIN.":r.error.message,"err");return}
  amsg("");$("#aP").value="";
