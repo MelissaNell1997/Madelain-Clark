@@ -348,29 +348,27 @@ async function doReschedule(){
 }
 
 /* ════ PROFILE ════ */
-function saveProfile(){
+async function saveProfile(){
   const first=document.getElementById('pf-first').value.trim();
   const last=document.getElementById('pf-last').value.trim();
   if(!first){toast('First name required','error');return;}
-  S.user.name=first+' '+last;
-  S.user.email=document.getElementById('pf-email').value.trim();
-  S.user.phone=document.getElementById('pf-phone').value.trim();
+  const email=document.getElementById('pf-email').value.trim();
+  const phone=document.getElementById('pf-phone').value.trim();
+  const ev=(document.getElementById('pf-id')||{value:''}).value.trim();
+  if(typeof saveProfileSupabase==='function'){const ok=await saveProfileSupabase(first,last,email,phone,ev);if(!ok)return;}
+  S.user.name=(first+' '+last).trim();
+  S.user.phone=phone;S.user.company=ev;
   document.getElementById('prof-name-disp').textContent=S.user.name;
-  document.getElementById('prof-email-disp').textContent=S.user.email;
-  document.getElementById('top-avatar').textContent=first.charAt(0).toUpperCase();
-  document.getElementById('prof-pic-el').textContent=first.charAt(0).toUpperCase();
   document.getElementById('dash-name').textContent=first;
+  if(typeof showAvatar==='function')showAvatar(S.user.avatar_url,S.user.name);
   toast('Profile saved ✓','success');
 }
 function handlePicUpload(e){
   const file=e.target.files[0];if(!file)return;
+  e.target.value='';
+  if(typeof handlePicUploadSupabase==='function'){handlePicUploadSupabase(file);return;}
   const reader=new FileReader();
-  reader.onload=ev=>{
-    const src=ev.target.result;
-    document.getElementById('prof-pic-el').innerHTML=`<img src="${src}"/>`;
-    document.getElementById('top-avatar').innerHTML=`<img src="${src}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-    toast('Profile photo updated!','success');
-  };
+  reader.onload=ev=>{const src=ev.target.result;document.getElementById('prof-pic-el').innerHTML=`<img src="${src}"/>`;};
   reader.readAsDataURL(file);
 }
 

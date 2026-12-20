@@ -154,19 +154,48 @@ function _stopActivityListeners() {
    ═══════════════════════════════════════════════════════════════ */
 async function _upsertProfile(user, extra) {
   extra = extra || {};
+  const md = user.user_metadata || {};
+  // Keep what the client already saved (photo, name, phone, event date); only fill gaps.
+  const ex = await _supa.from('client_profiles').select('*').eq('id', user.id).maybeSingle();
+  const cur = (ex && ex.data) || {};
   const profile = {
     id         : user.id,
     email      : user.email,
-    full_name  : user.user_metadata && user.user_metadata.full_name  ? user.user_metadata.full_name  : (extra.full_name  || user.email),
-    phone      : user.user_metadata && user.user_metadata.phone      ? user.user_metadata.phone      : (extra.phone      || ''),
-    company    : user.user_metadata && user.user_metadata.company    ? user.user_metadata.company    : (extra.company    || ''),
-    avatar_url : user.user_metadata && user.user_metadata.avatar_url ? user.user_metadata.avatar_url : '',
-    provider   : user.app_metadata  && user.app_metadata.provider    ? user.app_metadata.provider    : 'email',
+    full_name  : cur.full_name  || md.full_name || md.name || extra.full_name || user.email,
+    phone      : cur.phone      || md.phone   || extra.phone   || '',
+    company    : cur.company    || md.company || extra.company || '',
+    avatar_url : cur.avatar_url || md.avatar_url || md.picture || '',
+    provider   : cur.provider   || (user.app_metadata && user.app_metadata.provider) || 'email',
     updated_at : new Date().toISOString(),
   };
   const { error } = await _supa.from('client_profiles').upsert(profile, { onConflict: 'id' });
   if (error) console.error('Profile upsert error:', error.message);
   return profile;
+}
+
+/* Show the saved photo everywhere (or the first letter when there is none). */
+function showAvatar(url, name) {
+  const ids = ['prof-pic-el', 'top-avatar'];
+  ids.forEach(function (id) {
+    const el = document.getElementById(id); if (!el) return;
+    if (url) el.innerHTML = '<img src="' + url + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>';
+    else el.textContent = (name || '?').charAt(0).toUpperCase();
+  });
+}
+
+/* Save profile edits to the database (name, phone, event date, email). */
+async function saveProfileSupabase(first, last, email, phone, eventDate) {
+  const r = await _supa.auth.getUser(); const user = r.data.user;
+  if (!user) return false;
+  const upd = { full_name: (first + ' ' + last).trim(), phone: phone, company: eventDate, updated_at: new Date().toISOString() };
+  const { error } = await _supa.from('client_profiles').update(upd).eq('id', user.id);
+  if (error) { toast('Could not save your profile: ' + error.message, 'error'); return false; }
+  if (email && email.toLowerCase() !== (user.email || '').toLowerCase()) {
+    const e2 = await _supa.auth.updateUser({ email: email });
+    if (e2.error) toast(e2.error.message, 'error');
+    else toast('Check both email inboxes to confirm your new email address', 'success');
+  }
+  return true;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -185,6 +214,8 @@ _supa.auth.onAuthStateChange(async function(event, session) {
       phone   : profile.phone,
       company : profile.company,
     });
+    if (S.user) S.user.avatar_url = profile.avatar_url;
+    showAvatar(profile.avatar_url, profile.full_name || profile.email);
     _startActivityListeners();
     _resetInactivityTimer();
     _startRealtimeBookings();
@@ -218,7 +249,7 @@ window.addEventListener('load', async function() {
       S.userType = 'admin';
       document.getElementById('client-nav').classList.add('hidden');
       document.getElementById('admin-nav').classList.remove('hidden');
-      document.getElementById('top-avatar').textContent = 'MC';
+      document.getElementById('top-avatar').textContent = 'M';
       document.getElementById('drawer-client').style.display = 'none';
       document.getElementById('drawer-admin').style.display  = 'block';
       showScreen('app');
@@ -239,6 +270,8 @@ window.addEventListener('load', async function() {
       phone   : profile.phone,
       company : profile.company,
     });
+    if (S.user) S.user.avatar_url = profile.avatar_url;
+    showAvatar(profile.avatar_url, profile.full_name || profile.email);
     _startActivityListeners();
     _resetInactivityTimer();
     _startRealtimeBookings();
@@ -407,21 +440,23 @@ async function uploadProfilePhoto(file) {
   const userResult = await _supa.auth.getUser();
   const user = userResult.data.user;
   if (!user) { toast('Please sign in first', 'error'); return null; }
-  const ext  = file.name.split('.').pop().toLowerCase();
+  if (file.size > 5 * 1024 * 1024) { toast('Please choose a photo smaller than 5 MB', 'error'); return null; }
+  const ext  = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const path = `${user.id}.${ext}`;
   const { error: upErr } = await _supa.storage
     .from('avatars')
     .upload(path, file, { upsert: true, contentType: file.type });
   if (upErr) {
     console.warn('Storage upload error:', upErr.message);
-    toast('Could not save photo to server — showing locally only', 'warn');
+    toast('Your photo could not be saved, please try again', 'error');
     return null;
   }
   const { data } = _supa.storage.from('avatars').getPublicUrl(path);
   const publicUrl = data.publicUrl + '?t=' + Date.now();
-  await _supa.from('client_profiles')
+  const { error: dbErr } = await _supa.from('client_profiles')
     .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
     .eq('id', user.id);
+  if (dbErr) { toast('Your photo could not be saved, please try again', 'error'); return null; }
   if (S.user) S.user.avatar_url = publicUrl;
   return publicUrl;
 }
@@ -437,10 +472,10 @@ async function handlePicUploadSupabase(file) {
   reader.readAsDataURL(file);
   const url = await uploadProfilePhoto(file);
   if (url) {
-    const circle = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
-    document.getElementById('prof-pic-el').innerHTML = circle;
-    document.getElementById('top-avatar').innerHTML  = circle;
+    showAvatar(url);
     toast('Profile photo saved ✓', 'success');
+  } else {
+    showAvatar(S.user && S.user.avatar_url, S.user && S.user.name);
   }
 }
 
@@ -662,7 +697,7 @@ async function doAdminLogin() {
   closeModal('admin-login-modal');
   document.getElementById('client-nav').classList.add('hidden');
   document.getElementById('admin-nav').classList.remove('hidden');
-  document.getElementById('top-avatar').textContent = 'MC';
+  document.getElementById('top-avatar').textContent = 'M';
   document.getElementById('drawer-client').style.display = 'none';
   document.getElementById('drawer-admin').style.display  = 'block';
   showScreen('app');
