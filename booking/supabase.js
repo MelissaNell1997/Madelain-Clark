@@ -1,0 +1,703 @@
+/* ═══════════════════════════════════════════════════════════════
+   supabase.js  —  Madelain Clark · Appointly
+   Keys and the studio admin email live in config.js
+   ═══════════════════════════════════════════════════════════════ */
+
+const SUPABASE_URL  = APPOINTLY_CONFIG.SUPABASE_URL;
+const SUPABASE_ANON = APPOINTLY_CONFIG.SUPABASE_ANON_KEY;
+const SITE_URL          = window.location.origin + window.location.pathname;
+
+// ────────────────────────────────────────────────────────────────
+
+const _supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+/* ── Loading overlay helpers ── */
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   REAL-TIME SUBSCRIPTION — keeps admin portal live
+   ═══════════════════════════════════════════════════════════════ */
+let _realtimeChannel = null;
+
+function _startRealtimeBookings() {
+  if (_realtimeChannel) return; // already subscribed
+  _realtimeChannel = _supa
+    .channel('public:bookings')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' },
+      async function(payload) {
+        console.log('[Realtime] Booking event:', payload.eventType, payload.new);
+        // Re-fetch all bookings to keep state consistent
+        await loadBookings();
+        // Refresh whichever admin view is currently active
+        if (S.userType === 'admin') {
+          renderAdminHome();
+          renderAdminScheduleForDate();
+          renderAdminBookings();
+          renderAdminClients();
+        }
+        if (S.userType === 'client') {
+          renderDashboard();
+          renderMyAppointments();
+          renderSlots();
+        }
+        // Show live notifications
+        if (S.userType === 'admin') {
+          const b = payload.new;
+          if (payload.eventType === 'INSERT') {
+            toast('🔔 New booking: ' + (b.name || '') + ' — ' + (b.department_name || '') + ' at ' + (b.slot || ''), 'info');
+          } else if (payload.eventType === 'UPDATE' && b.status === 'cancelled') {
+            toast('❌ Cancelled: ' + (b.name || '') + ' — ' + (b.department_name || '') + ' at ' + (b.slot || ''), 'warn');
+          }
+        }
+      }
+    )
+    .subscribe();
+}
+
+let _adminBookingPoll = null;
+
+function _stopRealtimeBookings() {
+  if (_realtimeChannel) {
+    _supa.removeChannel(_realtimeChannel);
+    _realtimeChannel = null;
+  }
+}
+
+function _startAdminPolling() {
+  if (_adminBookingPoll) return;
+  _adminBookingPoll = setInterval(async () => {
+    if (S.userType !== 'admin') return;
+    await loadBookings();
+    renderAdminHome();
+    renderAdminScheduleForDate();
+    renderAdminBookings();
+    renderAdminClients();
+  }, 8000);
+}
+
+function _stopAdminPolling() {
+  if (_adminBookingPoll) {
+    clearInterval(_adminBookingPoll);
+    _adminBookingPoll = null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   REAL-TIME SUBSCRIPTION — profiles (clients tab)
+   ═══════════════════════════════════════════════════════════════ */
+let _realtimeProfilesChannel = null;
+
+function _startRealtimeProfiles() {
+  if (_realtimeProfilesChannel) return;
+  _realtimeProfilesChannel = _supa
+    .channel('public:client_profiles')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'client_profiles' },
+      async function() {
+        await loadProfiles();
+        if (S.userType === 'admin') {
+          renderAdminClients();
+          const el = document.getElementById('adm-stat-clients');
+          if (el) el.textContent = S.profiles ? S.profiles.length : 0;
+        }
+      }
+    )
+    .subscribe();
+}
+
+function _stopRealtimeProfiles() {
+  if (_realtimeProfilesChannel) {
+    _supa.removeChannel(_realtimeProfilesChannel);
+    _realtimeProfilesChannel = null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INACTIVITY TIMER — auto-logout after 30 minutes of no activity
+   ═══════════════════════════════════════════════════════════════ */
+const INACTIVITY_LIMIT = 30 * 60 * 1000;
+const WARNING_BEFORE   = 60 * 1000;
+let _inactivityTimer;
+let _warningTimer;
+
+function _resetInactivityTimer() {
+  if (!S.user) return;
+  clearTimeout(_inactivityTimer);
+  clearTimeout(_warningTimer);
+  _warningTimer = setTimeout(() => {
+    if (!S.user) return;
+    toast('⚠ You will be logged out in 1 minute due to inactivity.', 'warn');
+  }, INACTIVITY_LIMIT - WARNING_BEFORE);
+  _inactivityTimer = setTimeout(async () => {
+    if (!S.user) return;
+    toast('You have been logged out due to 30 minutes of inactivity.', 'warn');
+    await logout();
+  }, INACTIVITY_LIMIT);
+}
+
+function _startActivityListeners() {
+  ['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(evt => {
+    document.addEventListener(evt, _resetInactivityTimer, { passive: true });
+  });
+}
+
+function _stopActivityListeners() {
+  ['mousemove','mousedown','keydown','touchstart','scroll','click'].forEach(evt => {
+    document.removeEventListener(evt, _resetInactivityTimer);
+  });
+  clearTimeout(_inactivityTimer);
+  clearTimeout(_warningTimer);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HELPER — upsert profile row (Google OAuth + email/password)
+   ═══════════════════════════════════════════════════════════════ */
+async function _upsertProfile(user, extra) {
+  extra = extra || {};
+  const profile = {
+    id         : user.id,
+    email      : user.email,
+    full_name  : user.user_metadata && user.user_metadata.full_name  ? user.user_metadata.full_name  : (extra.full_name  || user.email),
+    phone      : user.user_metadata && user.user_metadata.phone      ? user.user_metadata.phone      : (extra.phone      || ''),
+    company    : user.user_metadata && user.user_metadata.company    ? user.user_metadata.company    : (extra.company    || ''),
+    avatar_url : user.user_metadata && user.user_metadata.avatar_url ? user.user_metadata.avatar_url : '',
+    provider   : user.app_metadata  && user.app_metadata.provider    ? user.app_metadata.provider    : 'email',
+    updated_at : new Date().toISOString(),
+  };
+  const { error } = await _supa.from('client_profiles').upsert(profile, { onConflict: 'id' });
+  if (error) console.error('Profile upsert error:', error.message);
+  return profile;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AUTH STATE LISTENER
+   ═══════════════════════════════════════════════════════════════ */
+_supa.auth.onAuthStateChange(async function(event, session) {
+  if (event === 'SIGNED_IN' && session) {
+    const u = session.user;
+    // If admin is already logged in, don't override with client view
+    if (S.userType === 'admin') return;
+    const profile = await _upsertProfile(u);
+    await loadBookings();
+    loginClient({
+      name    : profile.full_name || profile.email,
+      email   : profile.email,
+      phone   : profile.phone,
+      company : profile.company,
+    });
+    _startActivityListeners();
+    _resetInactivityTimer();
+    _startRealtimeBookings();
+    if (window.location.hash.indexOf('access_token') !== -1) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+  }
+  if (event === 'SIGNED_OUT') {
+    _stopActivityListeners();
+    _stopRealtimeBookings();
+    _stopRealtimeProfiles();
+    S.user     = null;
+    S.userType = 'client';
+    showScreen('landing');
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE LOAD — restore existing session
+   ═══════════════════════════════════════════════════════════════ */
+window.addEventListener('load', async function() {
+  const result = await _supa.auth.getSession();
+  const session = result.data.session;
+  if (session) {
+    const u = session.user;
+    // Restore admin session if this is the admin email
+    if (u.email === ADMIN_EMAIL) {
+      await loadBookings();
+      await loadProfiles();
+      S.user     = { name: 'Madelain', email: ADMIN_EMAIL };
+      S.userType = 'admin';
+      document.getElementById('client-nav').classList.add('hidden');
+      document.getElementById('admin-nav').classList.remove('hidden');
+      document.getElementById('top-avatar').textContent = 'MC';
+      document.getElementById('drawer-client').style.display = 'none';
+      document.getElementById('drawer-admin').style.display  = 'block';
+      showScreen('app');
+      renderAdminHome();
+      showTab('admin-home');
+      _startRealtimeBookings();
+      _startRealtimeProfiles();
+      _startAdminPolling();
+      _startActivityListeners();
+      _resetInactivityTimer();
+      return;
+    }
+    const profile = await _upsertProfile(u);
+    await loadBookings();
+    loginClient({
+      name    : profile.full_name || profile.email,
+      email   : profile.email,
+      phone   : profile.phone,
+      company : profile.company,
+    });
+    _startActivityListeners();
+    _resetInactivityTimer();
+    _startRealtimeBookings();
+    if (window.location.hash.indexOf('access_token') !== -1) {
+      history.replaceState(null, '', window.location.pathname);
+    }
+  }
+});
+
+window.addEventListener('focus', async function() {
+  if (S.userType === 'admin') {
+    await loadBookings();
+    renderAdminHome();
+    renderAdminScheduleForDate();
+    renderAdminBookings();
+    renderAdminClients();
+  }
+});
+
+
+
+/* ═══════════════════════════════════════════════════════════════
+   REGISTER
+   ═══════════════════════════════════════════════════════════════ */
+async function doRegister() {
+  const first    = document.getElementById('rg-first').value.trim();
+  const last     = document.getElementById('rg-last').value.trim();
+  const email    = document.getElementById('rg-email').value.trim();
+  const phone    = document.getElementById('rg-phone').value.trim();
+  const company  = document.getElementById('rg-company').value.trim();
+  const password = document.getElementById('rg-pass').value;
+
+  if (!first || !email || !phone || !password) {
+    toast('Please fill in all required fields', 'error');
+    return;
+  }
+
+  const result = await _supa.auth.signUp({
+    email    : email,
+    password : password,
+    options  : { data: { full_name: first + ' ' + last, phone: phone, company: company } },
+  });
+
+  if (result.error) { toast(result.error.message, 'error'); return; }
+
+  if (result.data.user) {
+    await _upsertProfile(result.data.user, { full_name: first + ' ' + last, phone: phone, company: company });
+  }
+
+  toast('Account created! Check your email to confirm ✓', 'success');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIGN IN (email + password)
+   ═══════════════════════════════════════════════════════════════ */
+async function doLogin() {
+  const email    = document.getElementById('li-email').value.trim();
+  const password = document.getElementById('li-pass').value;
+
+  if (!email || !password) { toast('Please enter your email and password', 'error'); return; }
+
+  // Login uses Supabase rate limiting — no captcha needed here
+
+  const result = await _supa.auth.signInWithPassword({ email: email, password: password });
+  if (result.error) { toast(result.error.message, 'error'); return; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GOOGLE OAUTH
+   ═══════════════════════════════════════════════════════════════ */
+async function googleLogin() {
+  const result = await _supa.auth.signInWithOAuth({
+    provider : 'google',
+    options  : { redirectTo: SITE_URL },
+  });
+  if (result.error) toast(result.error.message, 'error');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FORGOT PASSWORD
+   ═══════════════════════════════════════════════════════════════ */
+async function doForgotPasswordSubmit() {
+  const email = document.getElementById('forgot-pw-email').value.trim();
+  if (!email) { toast('Please enter your email address', 'error'); return; }
+
+  const result = await _supa.auth.resetPasswordForEmail(email, {
+    redirectTo: SITE_URL + '?reset=true',
+  });
+
+  if (result.error) { toast(result.error.message, 'error'); return; }
+
+  document.getElementById('forgot-pw-sent-email').textContent = email;
+  document.getElementById('forgot-pw-form').classList.add('hidden');
+  document.getElementById('forgot-pw-sent').classList.remove('hidden');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LOGOUT
+   ═══════════════════════════════════════════════════════════════ */
+async function logout() {
+  try {
+    _stopActivityListeners();
+    _stopRealtimeBookings();
+    _stopRealtimeProfiles();
+    _stopAdminPolling();
+    await _supa.auth.signOut();
+  } catch(e) {
+    console.error('Logout error:', e.message);
+  }
+  // Always clear state and go to landing regardless of errors
+  S.user          = null;
+  S.userType      = 'client';
+  S.selDepartment = DOCTORS[0];
+  S.selDate       = null;
+  S.selSlot       = null;
+  S.appointments  = [];
+  S.profiles      = [];
+  showScreen('landing');
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   PROFILE PHOTO — upload to Supabase Storage (bucket: avatars)
+   ═══════════════════════════════════════════════════════════════ */
+async function uploadProfilePhoto(file) {
+  const userResult = await _supa.auth.getUser();
+  const user = userResult.data.user;
+  if (!user) { toast('Please sign in first', 'error'); return null; }
+  const ext  = file.name.split('.').pop().toLowerCase();
+  const path = `${user.id}.${ext}`;
+  const { error: upErr } = await _supa.storage
+    .from('avatars')
+    .upload(path, file, { upsert: true, contentType: file.type });
+  if (upErr) {
+    console.warn('Storage upload error:', upErr.message);
+    toast('Could not save photo to server — showing locally only', 'warn');
+    return null;
+  }
+  const { data } = _supa.storage.from('avatars').getPublicUrl(path);
+  const publicUrl = data.publicUrl + '?t=' + Date.now();
+  await _supa.from('client_profiles')
+    .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
+    .eq('id', user.id);
+  if (S.user) S.user.avatar_url = publicUrl;
+  return publicUrl;
+}
+
+async function handlePicUploadSupabase(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const src = ev.target.result;
+    const circle = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+    document.getElementById('prof-pic-el').innerHTML = circle;
+    document.getElementById('top-avatar').innerHTML  = circle;
+  };
+  reader.readAsDataURL(file);
+  const url = await uploadProfilePhoto(file);
+  if (url) {
+    const circle = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+    document.getElementById('prof-pic-el').innerHTML = circle;
+    document.getElementById('top-avatar').innerHTML  = circle;
+    toast('Profile photo saved ✓', 'success');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BOOKING CONFIRMATIONS — intentionally switched off for now.
+   Melissa will decide how confirmations should work; hook them in here.
+   ═══════════════════════════════════════════════════════════════ */
+async function _sendBookingEmail(appt, type) { /* not set up yet */ }
+
+/* ═══════════════════════════════════════════════════════════════
+   SAVE BOOKING (client portal)
+   ═══════════════════════════════════════════════════════════════ */
+async function confirmBooking() {
+  if (!S.selDate)       { toast('Please select a date', 'error'); return; }
+  if (!S.selSlot)       { toast('Please select a time slot', 'error'); return; }
+
+  const name  = document.getElementById('bk-name').value.trim();
+  const phone = document.getElementById('bk-phone').value.trim();
+  if (!name || !phone) { toast('Please fill in your name and phone number', 'error'); return; }
+
+  const booking = {
+    department_id   : S.selDepartment.id,
+    department_name : S.selDepartment.name,
+    date            : S.selDate,
+    slot            : S.selSlot,
+    name            : name,
+    phone           : phone,
+    email           : S.user.email,
+    company         : document.getElementById('bk-id').value,
+    reason          : document.getElementById('bk-reason').value,
+    source          : 'online',
+    status          : 'confirmed',
+    appointment_type: S.apptType,
+    payment_status  : 'not_required',
+  };
+
+  // Consultations must be paid first: show only the Pay Now block, nothing is booked yet.
+  if (APPT_TYPES[S.apptType].paid && payOffline()) {
+    toast('Online payment opens soon. Please WhatsApp the studio on +27 82 505 1093 to book your consultation.', 'info');
+    window.open('https://wa.me/' + (APPOINTLY_CONFIG.STUDIO_WHATSAPP || '27825051093') + '?text=' + encodeURIComponent('Hi Madelain, I would like to book a consultation on ' + fmtDate(S.selDate) + ' at ' + S.selSlot + '.'), '_blank', 'noopener');
+    return;
+  }
+  if (APPT_TYPES[S.apptType].paid) {
+    S.pendingBooking = booking;
+    openPayment();
+    return;
+  }
+  await _saveClientBooking(booking);
+}
+
+/* Called once the consultation fee has been paid */
+async function _completePaidBooking() {
+  const booking = S.pendingBooking;
+  if (!booking) return;
+  booking.payment_status = 'paid';
+  S.pendingBooking = null;
+  closeModal('payment-modal');
+  const saved = await _saveClientBooking(booking);
+  if (!saved) return;
+  // Automatic invoice in Madelain's Office Buddy (and in the client's "My Invoices")
+  const r = await _supa.rpc('create_booking_invoice', { p_booking: saved.id });
+  if (r.error) { console.warn('create_booking_invoice:', r.error.message); return; }
+  await loadInvoices();
+  const inv = S.invoices.find(function(i) { return i.id === r.data; });
+  toast('Invoice ' + (inv ? invNo(inv) : '') + ' is ready under My Invoices ✓', 'success');
+}
+
+/* Called once iKhokha confirms a payment (consultation, deposit or balance) */
+async function _paymentSucceeded() {
+  const ctx = S.payCtx || { kind: 'consultation' };
+  S.payCtx = null;
+  if (ctx.kind === 'consultation') { await _completePaidBooking(); return; }
+  closeModal('payment-modal');
+  const r = ctx.kind === 'deposit'
+    ? await _supa.rpc('pay_quote_deposit', { p_quote: ctx.id, p_amount: ctx.amount })
+    : await _supa.rpc('pay_invoice_balance', { p_invoice: ctx.id, p_amount: ctx.amount });
+  if (r.error) { toast(r.error.message, 'error'); return; }
+  await loadQuotes(); await loadInvoices();
+  if (ctx.kind === 'deposit') { toast('Deposit received, thank you! Your order is confirmed ✓', 'success'); showTab('my-invoices'); }
+  else toast('Paid in full, thank you! Your tax invoice is under My Invoices ✓', 'success');
+}
+async function loadQuotes() {
+  const r = await _supa.rpc('my_quotes');
+  if (r.error) { console.warn('my_quotes:', r.error.message); return; }
+  S.quotes = r.data || [];
+  if (typeof renderQuotes === 'function') renderQuotes();
+}
+async function loadInvoices() {
+  const r = await _supa.rpc('my_invoices');
+  if (r.error) { console.warn('my_invoices:', r.error.message); return; }
+  S.invoices = r.data || [];
+  if (typeof renderInvoices === 'function') renderInvoices();
+}
+
+async function _saveClientBooking(booking) {
+  const userResult = await _supa.auth.getUser();
+  if (userResult.data.user) booking.user_id = userResult.data.user.id;
+
+  const result = await _supa.from('bookings').insert(booking).select().single();
+  if (result.error) { toast('Booking failed: ' + result.error.message, 'error'); return; }
+
+  const saved = _mapBooking(Object.assign({}, booking, result.data));
+  S.appointments.push(saved);
+
+  toast(apptTypeLabel(booking.appointment_type) + (booking.payment_status === 'paid' ? ' paid and booked ✓' : ' booked ✓'), 'success');
+  if (typeof showCalendarPrompt === 'function') {
+    setTimeout(function() { showCalendarPrompt(booking); }, 1800);
+  }
+
+  S.selSlot = null;
+  renderSlots();
+  renderDashboard();
+  renderDepartments();
+  setTimeout(function() { showTab('my-appts'); }, 1600);
+  return saved;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LOAD BOOKINGS FROM SUPABASE
+   ═══════════════════════════════════════════════════════════════ */
+function _mapBooking(b) {
+  return {
+    id             : b.id,
+    departmentId   : b.department_id,
+    departmentName : b.department_name,
+    date           : b.date,
+    slot           : b.slot,
+    name           : b.name,
+    phone          : b.phone,
+    email          : b.email,
+    company        : b.company || '',
+    reason         : b.reason || '',
+    source         : b.source || 'online',
+    status         : b.status || 'confirmed',
+    apptType       : b.appointment_type || 'consultation',
+    paymentStatus  : b.payment_status || 'not_required',
+    user_id        : b.user_id || null,
+  };
+}
+
+/* Pay the consultation fee. Until a payment provider is chosen, PAYMENT_LINK is empty. */
+async function startPayment() {
+  const link = APPOINTLY_CONFIG.PAYMENT_LINK;
+  if (!link) { toast('Online payment is not connected yet. Please contact the studio on +27 82 505 1093.', 'error'); return; }
+  // TODO when the payment provider is chosen: send the client to the provider's checkout and,
+  // on a successful payment, call _paymentSucceeded(). S.payCtx says what is being paid.
+  window.open(link, '_blank', 'noopener');
+}
+
+async function loadTakenSlots() {
+  const r = await _supa.rpc('get_taken_slots');
+  if (r.error) { console.warn('get_taken_slots:', r.error.message); return; }
+  S.taken = (r.data || []).map(function(t) { return { id: t.id, departmentId: t.department_id, date: t.date, slot: t.slot }; });
+}
+
+async function loadBookings() {
+  await loadTakenSlots();
+  if (S.userType !== 'admin') { loadInvoices(); loadQuotes(); }
+  const result = await _supa.from('bookings').select('*').order('date', { ascending: false });
+  console.log('[loadBookings] Result:', result);
+  if (result.error) { 
+    console.error('loadBookings ERROR:', result.error.message, result.error.code, result.error.details);
+    toast('Could not load bookings: ' + result.error.message, 'error');
+    return;
+  }
+  console.log('[loadBookings] Raw data:', result.data);
+  if (!result.data || !result.data.length) { 
+    console.log('[loadBookings] No data found, setting appointments to []');
+    S.appointments = []; 
+    return;
+  }
+  S.appointments = result.data.map(_mapBooking);
+  console.log('[loadBookings] Mapped appointments:', S.appointments);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LOAD ALL CLIENT PROFILES FROM SUPABASE (admin use)
+   ═══════════════════════════════════════════════════════════════ */
+async function loadProfiles() {
+  const result = await _supa.from('client_profiles').select('*').order('full_name', { ascending: true });
+  if (result.error) { console.error('loadProfiles:', result.error.message); return; }
+  S.profiles = result.data || [];
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ADMIN LOGIN — signs into Supabase so RLS policy passes
+   ═══════════════════════════════════════════════════════════════ */
+const ADMIN_EMAIL = APPOINTLY_CONFIG.ADMIN_EMAIL; // must match your RLS policy email
+
+async function doAdminLogin() {
+  const pass = document.getElementById('adm-pass').value;
+  if (!pass) { toast('Please enter your password', 'error'); return; }
+
+  toast('Signing in...', 'info');
+
+  // Sign in to Supabase so the JWT is set and RLS policy passes
+  const { data, error } = await _supa.auth.signInWithPassword({
+    email    : ADMIN_EMAIL,
+    password : pass,
+  });
+
+  if (error) { toast('Login failed: ' + error.message, 'error'); return; }
+
+  // Check the email matches the admin
+  if (data.user.email !== ADMIN_EMAIL) {
+    await _supa.auth.signOut();
+    toast('Unauthorised', 'error');
+    return;
+  }
+
+
+  // Now authenticated — RLS policy will allow full access
+  await loadBookings();
+  await loadProfiles();
+
+  S.user     = { name: 'Madelain', email: ADMIN_EMAIL };
+  S.userType = 'admin';
+
+  closeModal('admin-login-modal');
+  document.getElementById('client-nav').classList.add('hidden');
+  document.getElementById('admin-nav').classList.remove('hidden');
+  document.getElementById('top-avatar').textContent = 'MC';
+  document.getElementById('drawer-client').style.display = 'none';
+  document.getElementById('drawer-admin').style.display  = 'block';
+  showScreen('app');
+  renderAdminHome();
+  showTab('admin-home');
+
+  // Start live subscriptions and polling so admin sees updates instantly
+  _startRealtimeBookings();
+  _startRealtimeProfiles();
+  _startAdminPolling();
+  _startActivityListeners();
+  _resetInactivityTimer();
+
+  toast('Welcome back, Madelain', 'success');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SAVE MANUAL BOOKING (admin portal)
+   ═══════════════════════════════════════════════════════════════ */
+async function doManualBooking() {
+  const name    = document.getElementById('mb-name').value.trim();
+  const phone   = document.getElementById('mb-phone').value.trim();
+  const docId   = 1;
+  const dateVal = document.getElementById('mb-date').value;
+  const slot    = document.getElementById('mb-slot').value;
+
+  if (!name || !phone || !docId || !dateVal) {
+    toast('Please fill in all required fields', 'error');
+    return;
+  }
+
+  const doc = DOCTORS.find(function(d) { return d.id === docId; });
+  const booking = {
+    department_id   : docId,
+    department_name : doc.name,
+    date            : dateVal,
+    slot            : slot,
+    name            : name,
+    phone           : phone,
+    email           : document.getElementById('mb-email').value,
+    company         : '',
+    reason          : document.getElementById('mb-reason').value,
+    source          : 'phone',
+    status          : 'confirmed',
+    appointment_type: document.getElementById('mb-type').value,
+    payment_status  : document.getElementById('mb-type').value === 'consultation' ? 'unpaid' : 'not_required',
+  };
+
+  const result = await _supa.from('bookings').insert(booking).select().single();
+  if (result.error) { toast('Booking failed: ' + result.error.message, 'error'); return; }
+
+  S.appointments.push(_mapBooking(Object.assign({}, booking, result.data)));
+  closeModal('manual-book-modal');
+  toast('Booking saved for ' + name + ' with ' + doc.name + ' on ' + fmtDate(dateVal) + ' at ' + slot + ' ✓', 'success');
+  renderAdminHome();
+  renderAdminBookings();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ADMIN CANCEL APPOINTMENT
+   ═══════════════════════════════════════════════════════════════ */
+async function adminCancelAppt(id) {
+  if (!confirm('Cancel this appointment? This cannot be undone.')) return;
+
+  const result = await _supa.from('bookings')
+    .update({ status: 'cancelled' })
+    .eq('id', id);
+
+  if (result.error) { toast('Cancel failed: ' + result.error.message, 'error'); return; }
+
+  const appt = S.appointments.find(function(a) { return a.id === id; });
+  if (appt) appt.status = 'cancelled';
+
+  toast('Appointment for ' + (appt ? appt.name : '') + ' has been cancelled.', 'warn');
+  renderAdminHome();
+  renderAdminScheduleForDate();
+  renderAdminBookings();
+}
