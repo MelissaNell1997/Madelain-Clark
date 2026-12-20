@@ -274,7 +274,7 @@ function apptCardHTML(a,showActions){
       <span class="chip ${isCancelled?'chip-red':isPast?'chip-gold':'chip-green'}">${isCancelled?'Cancelled':isPast?'Completed':'Confirmed'}</span>
       ${a.paymentStatus==='paid'?'<span class="chip chip-green">Paid</span>':''}
       ${showActions&&!isPast&&!isCancelled?`<button class="btn btn-warn btn-sm" onclick="openRescheduleCancel('${a.id}')">Reschedule / Cancel</button>`:''}
-      ${!isPast&&!isCancelled?`<a href="${buildGoogleCalendarUrl(a)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm cal-link">Add to calendar</a>`:''}
+      ${!isPast&&!isCancelled?`<button class="btn btn-outline btn-sm cal-link" onclick="downloadIcsById('${a.id}')">Add to calendar</button>`:''}
     </div>
   </div>`;
 }
@@ -706,50 +706,60 @@ function buildGoogleCalendarUrl(booking) {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${dates}&details=${details}&location=${location}&trp=false&sprop=&sprop=name:`;
 }
 
+/* Calendar file (.ics) with a 1-hour reminder: opens straight into the
+   phone's calendar on iPhone and Android, and in Outlook / Apple Calendar. */
+function _bkStart(booking){
+  const [y,m,d]=String(booking.date).split('-').map(Number);
+  const [hh,mm]=String(booking.slot||'09:00').split(':').map(Number);
+  return {y,m,d,hh,mm};
+}
+function buildIcs(booking){
+  const t=_bkStart(booking),pad=n=>String(n).padStart(2,'0');
+  const startLocal=`${t.y}${pad(t.m)}${pad(t.d)}T${pad(t.hh)}${pad(t.mm)}00`;
+  const endDt=new Date(t.y,t.m-1,t.d,t.hh+1,t.mm);
+  const endLocal=`${endDt.getFullYear()}${pad(endDt.getMonth()+1)}${pad(endDt.getDate())}T${pad(endDt.getHours())}${pad(endDt.getMinutes())}00`;
+  const now=new Date(),stamp=`${now.getUTCFullYear()}${pad(now.getUTCMonth()+1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+  const esc=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  const title=apptTypeLabel(booking.appointment_type||booking.apptType)+' with Madelain Clark';
+  const desc=`Your ${apptTypeLabel(booking.appointment_type||booking.apptType).toLowerCase()} at Madelain Clark Bridal Couture.\nTime: ${booking.slot}\n${booking.reason?'Notes: '+booking.reason+'\n':''}\nQuestions or need to reschedule? WhatsApp +27 82 505 1093`;
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Madelain Clark//Appointly//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE','TZID:Africa/Johannesburg','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0200','TZOFFSETTO:+0200','TZNAME:SAST','END:STANDARD','END:VTIMEZONE',
+    'BEGIN:VEVENT',`UID:mc-${booking.id||(booking.date+'-'+booking.slot)}@madelainclark`,`DTSTAMP:${stamp}`,
+    `DTSTART;TZID=Africa/Johannesburg:${startLocal}`,`DTEND;TZID=Africa/Johannesburg:${endLocal}`,
+    `SUMMARY:${esc(title)}`,`DESCRIPTION:${esc(desc)}`,`LOCATION:${esc('Madelain Clark, 408 Kingsway Rd, eManzimtoti, 4126, South Africa')}`,
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(title+' in 1 hour')}`,'TRIGGER:-PT1H','END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(title+' tomorrow')}`,'TRIGGER:-P1D','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
+function downloadIcs(booking){
+  const blob=new Blob([buildIcs(booking)],{type:'text/calendar;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Madelain-Clark-appointment-'+booking.date+'.ics';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function downloadIcsById(id){
+  const b=(S.appointments||[]).find(x=>String(x.id)===String(id));
+  if(b)downloadIcs(b);
+}
+
 function showCalendarPrompt(booking) {
-  // Remove any existing prompt
   const existing = document.getElementById('gcal-prompt');
   if (existing) existing.remove();
-
-  const url = buildGoogleCalendarUrl(booking);
+  window._lastBooking = booking;
+  const gurl = buildGoogleCalendarUrl(booking);
   const div = document.createElement('div');
   div.id = 'gcal-prompt';
-  div.style.cssText = `
-    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
-    background:#5b4837;
-    border:1px solid #bda59e;border-radius:6px;
-    padding:20px 24px;z-index:9999;max-width:360px;width:90%;
-    box-shadow:0 8px 32px rgba(0,0,0,0.5);text-align:center;
-  `;
+  div.className = 'cal-prompt';
   div.innerHTML = `
-    <div style="font-size:2rem;margin-bottom:8px">📅</div>
-    <h4 style="color:#fdfcfb;margin-bottom:6px;font-size:1.4rem;font-weight:400">Booking Confirmed</h4>
-    <p style="color:rgba(255,255,255,0.8);font-size:.85rem;margin-bottom:16px">
-      Add this appointment to your Google Calendar with a <strong style="color:#fff">1-hour reminder</strong> so you never miss it.
-    </p>
-    <a href="${url}" target="_blank" rel="noopener"
-       onclick="setTimeout(()=>{const el=document.getElementById('gcal-prompt');if(el)el.remove();},1000)"
-       style="display:inline-block;background:#4285F4;color:#fff;padding:10px 20px;
-              border-radius:8px;text-decoration:none;font-weight:600;font-size:.9rem;
-              margin-bottom:10px;width:100%;box-sizing:border-box">
-      <svg width="16" height="16" viewBox="0 0 18 18" style="vertical-align:middle;margin-right:6px">
-        <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#fff"/>
-        <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#fff"/>
-        <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#fff"/>
-        <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#fff"/>
-      </svg>
-      Add to Google Calendar
-    </a>
-    <br>
-    <button onclick="document.getElementById('gcal-prompt').remove()"
-            style="background:transparent;border:none;color:rgba(255,255,255,0.5);
-                   font-size:.8rem;cursor:pointer;padding:4px 8px">
-      No thanks
-    </button>
-  `;
+    <div class="cal-prompt-kicker">Booking confirmed</div>
+    <h4>${apptTypeLabel(booking.appointment_type||booking.apptType)}</h4>
+    <p class="cal-prompt-when">${fmtDate(booking.date)} &nbsp;·&nbsp; ${booking.slot}</p>
+    <p class="cal-prompt-sub">Save it to your phone's calendar. You'll get a reminder the day before and 1 hour before.</p>
+    <button class="cal-prompt-main" onclick="downloadIcs(window._lastBooking)">Save to my calendar</button>
+    <a class="cal-prompt-alt" href="${gurl}" target="_blank" rel="noopener">or add to Google Calendar</a>
+    <button class="cal-prompt-close" onclick="document.getElementById('gcal-prompt').remove()">Close</button>`;
   document.body.appendChild(div);
-  // Auto-dismiss after 30 seconds
-  setTimeout(() => { const el = document.getElementById('gcal-prompt'); if (el) el.remove(); }, 30000);
 }
 function toast(msg,type='info'){
   const t=document.createElement('div');

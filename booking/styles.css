@@ -653,3 +653,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--espresso)!important;b
 .site-link{color:inherit;opacity:.8;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;margin-right:12px;white-space:nowrap}
 .site-link:hover{opacity:1;text-decoration:underline}
 @media(max-width:700px){.site-back{top:12px;left:12px;padding:7px 12px;font-size:.64rem}.site-link{display:none}}
+
+/* Booking confirmed + calendar prompt */
+.cal-prompt{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9999;width:min(380px,92%);
+  background:#fdfcfb;border:1px solid rgba(147,128,111,.35);box-shadow:0 18px 50px rgba(58,46,36,.25);
+  padding:28px 28px 18px;text-align:center;font-family:'Jost',sans-serif;color:#3a2e24}
+.cal-prompt-kicker{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:#93806f}
+.cal-prompt h4{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:1.7rem;margin:6px 0 2px}
+.cal-prompt-when{font-size:.95rem;color:#5b4837;margin:0 0 10px}
+.cal-prompt-sub{font-size:.85rem;color:#6d5d50;margin:0 0 18px;line-height:1.55}
+.cal-prompt-main{display:block;width:100%;background:#5b4837;color:#fdfcfb;border:0;padding:13px;font-family:inherit;
+  font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.cal-prompt-main:hover{background:#3a2e24}
+.cal-prompt-alt{display:inline-block;margin-top:12px;font-size:.8rem;color:#5b4837}
+.cal-prompt-close{display:block;margin:10px auto 0;background:none;border:0;color:#93806f;font-size:.75rem;cursor:pointer;font-family:inherit}
