@@ -643,3 +643,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--espresso)!important;b
 .cal-grid{gap:4px!important}
 .cal-d{aspect-ratio:auto!important;height:42px;width:42px;margin:0 auto}
 .pwa-banner .btn-gold{background:transparent!important;border:1px solid var(--espresso)!important;color:var(--espresso)!important}
+
+/* Back to website */
+.site-back{position:fixed;top:18px;left:18px;z-index:50;display:inline-flex;align-items:center;gap:6px;
+  padding:9px 16px;border-radius:999px;background:rgba(253,252,251,.92);border:1px solid rgba(147,128,111,.35);
+  color:#5b4837;font-family:'Jost',sans-serif;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+  text-decoration:none;box-shadow:0 4px 18px rgba(58,46,36,.12);backdrop-filter:blur(6px);transition:.2s}
+.site-back:hover{background:#5b4837;color:#fdfcfb;border-color:#5b4837}
+.site-link{color:inherit;opacity:.8;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;margin-right:12px;white-space:nowrap}
+.site-link:hover{opacity:1;text-decoration:underline}
+@media(max-width:700px){.site-back{top:12px;left:12px;padding:7px 12px;font-size:.64rem}.site-link{display:none}}
