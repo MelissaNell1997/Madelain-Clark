@@ -812,6 +812,10 @@ function downloadInvoice(id){
   setTimeout(()=>{try{window.print()}finally{setTimeout(()=>{document.title=t},500)}},300);
 }
 function setInvPay(fn,label){const b=document.getElementById('inv-pay');if(!b)return;if(fn){b.style.display='';b.textContent=label;b.onclick=()=>{closeModal('invoice-modal');fn()}}else b.style.display='none'}
+/* EFT details: shown on quotations and pro forma invoices only (never on a tax invoice) */
+function eftHTML(ref){const b=S.bank;if(!b||!(b.bank_name&&b.account_no))return '';
+  const rows=[['Account name',b.account_name],['Bank',b.bank_name],['Account no',b.account_no],['Branch code',b.branch_code],['Reference',ref]].filter(r=>r[1]);
+  return `<div class="inv-sec inv-eft"><div class="inv-lbl">Prefer to pay by EFT?</div><div class="eft-grid">${rows.map(r=>`<div><span>${r[0]}</span>${escH(r[1])}</div>`).join('')}</div><p>Please use the reference above so Madelain can match your payment.</p></div>`;}
 function openInvoice(id){_invOpen=id;
   const i=(S.invoices||[]).find(x=>String(x.id)===String(id));if(!i)return;
   const bal=Number(i.amount)-Number(i.paid);
@@ -824,6 +828,7 @@ function openInvoice(id){_invOpen=id;
     <table class="inv-table"><thead><tr><th>Description</th><th>Amount</th></tr></thead>
       <tbody>${(i.lines&&i.lines.length?i.lines:[{d:i.line||i.description,q:1,p:i.amount}]).map(l=>`<tr><td>${escH(l.d)}${+l.q!==1?' × '+l.q:''}</td><td>${R_(l.q*l.p)}</td></tr>`).join('')}</tbody></table>
     <div class="inv-tot"><div><span>Total</span><span>${R_(i.amount)}</span></div>${Number(i.paid)>0?`<div class="pd"><span>Paid</span><span>– ${R_(i.paid)}</span></div>`:''}<div class="inv-bal"><span>${bal<=0?'Paid in full':'Balance due'}</span><span>${R_(bal)}</span></div></div>
+    ${bal>0?eftHTML(invNo(i)):''}
     <div class="inv-thanks">Thank you<span>Madelain Clark</span></div>`;
   {const bb=Number(i.amount)-Number(i.paid);setInvPay(bb>0&&i.sent?()=>payBalance(i.id):null,'Pay balance '+R_(bb))}
   openModal('invoice-modal');
@@ -853,6 +858,7 @@ function openQuote(id){
     <table class="inv-table"><thead><tr><th>Description</th><th>Amount</th></tr></thead>
       <tbody>${(q.lines||[]).map(l=>`<tr><td>${escH(l.d)}${+l.q!==1?' × '+l.q:''}</td><td>${R_(l.q*l.p)}</td></tr>`).join('')}</tbody></table>
     <div class="inv-tot"><div><span>Quote total</span><span>${R_(q.total)}</span></div>${q.deposit_pct?`<div class="inv-bal"><span>${q.invoice_id?'Deposit paid':q.deposit_pct+'% deposit to confirm'}</span><span>${R_(q.total*q.deposit_pct/100)}</span></div>`:''}</div>
+    ${eftHTML(quoteNo(q))}
     <div class="inv-thanks">Thank you<span>Madelain Clark</span></div>`;
   setInvPay(!q.invoice_id&&q.deposit_pct?()=>payDeposit(q.id):null,'Pay '+q.deposit_pct+'% deposit · '+R_(q.total*q.deposit_pct/100));
   openModal('invoice-modal');

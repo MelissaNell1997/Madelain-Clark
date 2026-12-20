@@ -667,3 +667,5 @@ input:focus,select:focus,textarea:focus{border-color:var(--espresso)!important;b
 .cal-prompt-main:hover{background:#3a2e24}
 .cal-prompt-alt{display:inline-block;margin-top:12px;font-size:.8rem;color:#5b4837}
 .cal-prompt-close{display:block;margin:10px auto 0;background:none;border:0;color:#93806f;font-size:.75rem;cursor:pointer;font-family:inherit}
+
+.inv-eft .eft-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 16px}.inv-eft .eft-grid div{font-size:.88rem;color:#3a2e24}.inv-eft .eft-grid span{display:block;font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;color:#93806f;margin-bottom:2px}.inv-eft p{font-size:.76rem;color:#6b5a4c;margin-top:10px}

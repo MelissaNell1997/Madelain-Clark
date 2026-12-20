@@ -545,6 +545,7 @@ async function confirmBooking() {
 }
 
 async function loadQuotes() {
+  _supa.rpc('studio_bank_details').then(function(b){ if (!b.error && b.data && b.data.length) S.bank = b.data[0]; });
   const r = await _supa.rpc('my_quotes');
   if (r.error) { console.warn('my_quotes:', r.error.message); return; }
   S.quotes = r.data || [];

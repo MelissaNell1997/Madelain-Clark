@@ -855,7 +855,7 @@ function headHTML(D){const P=S.profile;const addr=P.address||"408 Kingsway Rd, e
  <div class="addr">${esc(addr)} &nbsp;·&nbsp; ${esc(P.phone)} &nbsp;·&nbsp; ${esc(P.email)}${P.vat&&P.vatNo?` &nbsp;·&nbsp; VAT No ${esc(P.vatNo)}`:""}</div></div>
  <div class="dh"><div><div class="lbl">${D.billLabel==="QUOTE FOR"?"Prepared for":D.title==="STATEMENT"?"Account":"Billed to"}</div><div class="cn">${esc(D.c.name)}</div><div class="cd">${[D.c.phone,D.c.email].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ")}${D.c.address?`<br>${esc(D.c.address)}`:""}</div></div>
  <div class="r"><div class="doc">${D.title.replace(/ · .*/,"")}</div><div class="mt">${D.meta.map(m=>`<div><span>${m[0].replace(/\.$/,"")}</span>${esc(m[1])}</div>`).join("")}</div></div></div>`}
-function bankHTML(D){const P=S.profile;const c=[["Account name",esc(P.accName)],["Bank",esc(P.bank)],["Account no",esc(P.acc)],["Branch code",esc(P.branch)],["Reference",esc(D.ref)]].filter(x=>x[1]);return `<div class="bk"><div class="bar">Payment details</div><div class="bkg">${c.map(x=>`<div><span>${x[0]}</span>${x[1]}</div>`).join("")}</div></div>`}
+function bankHTML(D){if(D.title!=="QUOTATION"&&D.title!=="PRO FORMA INVOICE")return "";const P=S.profile;const c=[["Account name",esc(P.accName)],["Bank",esc(P.bank)],["Account no",esc(P.acc)],["Branch code",esc(P.branch)],["Reference",esc(D.ref)]].filter(x=>x[1]);if(c.length<2)return "";return `<div class="bk"><div class="bar">EFT payment details</div><div class="bkg">${c.map(x=>`<div><span>${x[0]}</span>${x[1]}</div>`).join("")}</div></div>`}
 function footHTML(D,terms){const P=S.profile,tx=D.terms??P.terms;return `${terms&&tx?`<div class="sec fb"><div class="bar">Terms</div><p>${esc(tx)}</p></div>`:""}<div class="thanks"><img src="thankyou.png" alt="Thank you"><div>${esc(S.profile.name||"Madelain Clark")}</div></div>`}
 
 function quoteDoc(q){
@@ -950,11 +950,13 @@ function makePDF(D,kind){
    if(k==="bal"){x.cell.styles.fillColor=[244,238,232];x.cell.styles.cellPadding={top:4.5,bottom:4,left:4,right:4};if(x.column.index===0)x.cell.styles.textColor=esp;else{x.cell.styles.font="times";x.cell.styles.fontSize=15;x.cell.styles.textColor=esp}}},
   willDrawCell:x=>{if(x.column.index===0)d.setCharSpace(.7);else d.setCharSpace(0)},
   didDrawCell:x=>{d.setCharSpace(0);const k=tt[x.row.index][2];}});
- d.setPage(d.getNumberOfPages());let by=d.lastAutoTable.finalY+9;by=room(by,22);
- bar("Payment details",by);
+ d.setPage(d.getNumberOfPages());let by=d.lastAutoTable.finalY+9;
+ const showBank=(D.title==="QUOTATION"||D.title==="PRO FORMA INVOICE")&&[P.accName,P.bank,P.acc,P.branch].some(Boolean);
+ if(showBank){by=room(by,22);
+ bar("EFT payment details",by);
  {const cols=[["ACCOUNT NAME",P.accName],["BANK",P.bank],["ACCOUNT NO",P.acc],["BRANCH CODE",P.branch],["REFERENCE",D.ref]].filter(r=>r[1]),cw=CW/cols.length;
   cols.forEach((r,k)=>{const x=M+k*cw;d.setFontSize(6.3);d.setTextColor(...taupe);d.setCharSpace(.6);T(r[0],x,by+11);d.setCharSpace(0);d.setFontSize(8.6);d.setTextColor(...ink);T(d.splitTextToSize(String(r[1]),cw-3)[0],x,by+15.5)})}
- y=by+26;
+ y=by+26;}else y=by+2;
  if(kind==="statement"){
   y=room(y,18);
   d.autoTable({startY:y,margin:{left:M,right:M},head:[D.ageing.map(a=>a[0].toUpperCase())],body:[D.ageing.map(a=>a[1])],theme:"plain",
@@ -1130,12 +1132,12 @@ function confirmOut(){modal(`<h2 style="margin-top:0">Log out?</h2><p class="sub
 function sendModal(id,kind){
  const P=S.profile;let c,msg;
  if(kind==="statement"){c=S.clients.find(x=>x.id===id);const D=stmtDoc(c);
-  msg=`Hi ${c.contact||c.name},\n\nPlease find your statement from ${P.name} attached (PDF).\nAmount due: ${R(D.due)}\n\nBanking: ${P.bank} | Acc ${P.acc} | Branch ${P.branch}\n\nThank you,\n${P.owner}`}
+  msg=`Hi ${c.contact||c.name},\n\nPlease find your statement from ${P.name} attached (PDF).\nAmount due: ${R(D.due)}\n\nThank you,\n${P.owner}`}
  else if(kind==="quote"){const q=S.quotes.find(x=>x.id===id),t=qtot(q);c=cli(q.clientId);
-  msg=`Hi ${c.contact||c.name},\n\nThank you for the opportunity. Please find quote ${qno(q)} from ${P.name} attached (PDF).\n${q.description?q.description+"\n":""}Quote total: ${R(t.total)}${q.validUntil?`\nValid until: ${fd(q.validUntil)}`:""}\n\nJust reply to this message to accept, or let me know if you have any questions.\n\nThank you,\n${P.owner}`}
- else{const i=S.invoices.find(x=>x.id===id),t=tot(i);c=cli(i.clientId);
-  msg=kind==="reminder"?`Hi ${c.contact||c.name},\n\nFriendly reminder that invoice ${P.prefix}${i.no} has a balance of ${R(t.bal)} outstanding. The invoice is attached again (PDF).\n\nBanking: ${P.bank} | Acc ${P.acc} | Branch ${P.branch} | Ref INV ${P.prefix}${i.no}\n\nThank you,\n${P.owner}`
-  :`Hi ${c.contact||c.name},\n\nPlease find invoice ${P.prefix}${i.no} from ${P.name} attached (PDF).\nTotal: ${R(t.total)}${t.paid?`\nPaid: ${R(t.paid)}\nBalance due: ${R(t.bal)}`:""}\n\nBanking: ${P.bank} | Acc ${P.acc} | Branch ${P.branch} | Ref INV ${P.prefix}${i.no}\n\nThank you,\n${P.owner}`}
+  msg=`Hi ${c.contact||c.name},\n\nThank you for the opportunity. Please find quote ${qno(q)} from ${P.name} attached (PDF).\n${q.description?q.description+"\n":""}Quote total: ${R(t.total)}${q.validUntil?`\nValid until: ${fd(q.validUntil)}`:""}${P.bank&&P.acc?`\n\nPrefer EFT? ${P.accName?P.accName+" | ":""}${P.bank} | Acc ${P.acc}${P.branch?" | Branch "+P.branch:""} | Ref ${qno(q)}`:""}\n\nJust reply to this message to accept, or let me know if you have any questions.\n\nThank you,\n${P.owner}`}
+ else{const i=S.invoices.find(x=>x.id===id),t=tot(i);const eft=P.bank&&P.acc?`\n\nEFT: ${P.accName?P.accName+" | ":""}${P.bank} | Acc ${P.acc}${P.branch?" | Branch "+P.branch:""} | Ref INV ${P.prefix}${i.no}`:"";c=cli(i.clientId);
+  msg=kind==="reminder"?`Hi ${c.contact||c.name},\n\nFriendly reminder that invoice ${P.prefix}${i.no} has a balance of ${R(t.bal)} outstanding. The invoice is attached again (PDF).${eft}\n\nThank you,\n${P.owner}`
+  :`Hi ${c.contact||c.name},\n\nPlease find invoice ${P.prefix}${i.no} from ${P.name} attached (PDF).\nTotal: ${R(t.total)}${t.paid?`\nPaid: ${R(t.paid)}\nBalance due: ${R(t.bal)}`:""}${t.bal>0.004?eft:""}\n\nThank you,\n${P.owner}`}
  const docKind=kind==="statement"?"statement":kind==="quote"?"quote":"invoice";
  let pdf=null;try{if(window.jspdf)pdf=pdfFor(docKind,id)}catch(e){console.error(e)}
  modal(`<div class="mh"><h2 style="margin:0">Send ${kind==="statement"?"statement":kind==="reminder"?"reminder":kind==="quote"?"quote":"invoice"}</h2><button class="btn del" data-act="close" aria-label="Close">✕</button></div>
