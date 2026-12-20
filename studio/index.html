@@ -449,13 +449,14 @@ input,select,textarea{border-radius:0!important}
  </div>
  <form id="authForm" class="as" novalidate>
   <h1 id="aT">Welcome back</h1>
-  <p id="aS" class="as-p">Sign in to your bookings, quotes and invoices.</p>
+  <p id="aS" class="as-p">Sign in to Madelain's studio: bookings, quotes, invoices and sales.</p>
   <label class="fl" for="aE">Email</label>
   <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="aE" type="email" autocomplete="username" inputmode="email" placeholder="you@email.com" required></div>
   <div class="fl-row"><label class="fl" for="aP">PIN</label><button type="button" class="lnk sm" id="aFg">Forgot PIN?</button></div>
   <div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="aP" type="password" inputmode="numeric" autocomplete="current-password" minlength="6" placeholder="••••••" required><button type="button" class="eye" id="aEye" aria-label="Show PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <p id="aMsg" class="as-msg" role="status"></p>
   <button class="abtn" id="aGo" type="submit">Sign in</button>
+  <p class="as-alt"><span id="aAltT">First time here?</span> <button type="button" class="lnk" id="aSw">Set up the studio account</button></p>
   <div class="as-foot"><span>Powered by Office Buddy · a product of Tidal Tech Solutions</span></div>
  </form>
 </div>
@@ -1376,12 +1377,12 @@ function pinModal(){
 }
 let mode="in";
 $("#lg3").src=LOGO;
-if($("#aSw"))$("#aSw").onclick=()=>{mode=mode==="in"?"up":"in";const up=mode==="up";$("#aT").textContent=up?"Create your account":"Welcome back";$("#aS").textContent=up?"Use your email and choose a PIN of at least 6 digits.":"Sign in to your bookings, quotes and invoices.";$("#aGo").textContent=up?"Create account":"Sign in";$("#aAltT").textContent=up?"Already have an account?":"New here?";$("#aSw").textContent=up?"Sign in":"Create your account";$("#aFg").style.visibility=up?"hidden":"visible";$("#aP").autocomplete=up?"new-password":"current-password";amsg("")};
+if($("#aSw"))$("#aSw").onclick=()=>{mode=mode==="in"?"up":"in";const up=mode==="up";$("#aT").textContent=up?"Create your account":"Welcome back";$("#aS").textContent=up?"Use the studio email (madelainclark@gmail.com) and choose a PIN of at least 6 digits.":"Sign in to Madelain's studio: bookings, quotes, invoices and sales.";$("#aGo").textContent=up?"Create account":"Sign in";$("#aAltT").textContent=up?"Already set up?":"First time here?";$("#aSw").textContent=up?"Sign in":"Set up the studio account";$("#aFg").style.visibility=up?"hidden":"visible";$("#aP").autocomplete=up?"new-password":"current-password";amsg("")};
 const amsg=(t,k)=>{const e=$("#aMsg");e.textContent=t;e.className="as-msg"+(k?" "+k:"")};
 $("#aEye").onclick=()=>{const p=$("#aP"),show=p.type==="password";p.type=show?"text":"password";$("#aEye").setAttribute("aria-label",show?"Hide PIN":"Show PIN");$("#aEye").style.color=show?"var(--blue)":""};
 $("#aFg").onclick=async()=>{const em=$("#aE").value.trim();if(!em){amsg("Type your email above first, then tap Forgot PIN.","err");$("#aE").focus();return}amsg("Sending…");const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});error?amsg(error.message,"err"):amsg("Check your email for a link to set a new PIN.","ok")};
 $("#authForm").addEventListener("submit",async e=>{e.preventDefault();const em=$("#aE").value.trim(),pw=$("#aP").value;
- if(!em||!pw){amsg("Enter your email and PIN.","err");return}if(pw.length<6){amsg("Your PIN is at least 6 digits.","err");return}
+ if(!em||!pw){amsg("Enter your email and PIN.","err");return}if(pw.length<6){amsg("Your PIN is at least 6 digits.","err");return}if(mode==="up"&&em.toLowerCase()!=="madelainclark@gmail.com"){amsg("Only the studio email (madelainclark@gmail.com) can be set up here. Clients book on the booking portal.","err");return}
  $("#aGo").disabled=true;amsg(mode==="in"?"Signing in…":"Creating account…");
  const r=mode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
  $("#aGo").disabled=false;
