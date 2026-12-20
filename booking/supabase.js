@@ -488,6 +488,20 @@ async function _sendBookingEmail(appt, type) { /* not set up yet */ }
 /* ═══════════════════════════════════════════════════════════════
    SAVE BOOKING (client portal)
    ═══════════════════════════════════════════════════════════════ */
+/* If the client typed details the profile doesn't have yet, keep them for next time. */
+async function _rememberBookingDetails(name, phone, eventDate) {
+  if (!S.user || S.userType === 'admin') return;
+  const upd = {};
+  if (phone && !S.user.phone) { upd.phone = phone; S.user.phone = phone; }
+  if (eventDate && !S.user.company) { upd.company = eventDate; S.user.company = eventDate; }
+  if (!Object.keys(upd).length) return;
+  const r = await _supa.auth.getUser(); if (!r.data.user) return;
+  upd.updated_at = new Date().toISOString();
+  await _supa.from('client_profiles').update(upd).eq('id', r.data.user.id);
+  const pf = { 'pf-phone': S.user.phone, 'pf-id': S.user.company };
+  for (const k in pf) { const el = document.getElementById(k); if (el && pf[k] && !el.value) el.value = pf[k]; }
+}
+
 async function confirmBooking() {
   if (!S.selDate)       { toast('Please select a date', 'error'); return; }
   if (!S.selSlot)       { toast('Please select a time slot', 'error'); return; }
@@ -495,6 +509,7 @@ async function confirmBooking() {
   const name  = document.getElementById('bk-name').value.trim();
   const phone = document.getElementById('bk-phone').value.trim();
   if (!name || !phone) { toast('Please fill in your name and phone number', 'error'); return; }
+  _rememberBookingDetails(name, phone, document.getElementById('bk-id').value);
 
   const booking = {
     department_id   : S.selDepartment.id,

@@ -110,7 +110,14 @@ function prefillClientForms(u){
 // logout() → handled by supabase.js
 
 /* ════ TABS ════ */
+/* Fill the booking form from the client's saved profile (only empty fields). */
+function fillBookingFromProfile(force){
+  const u=S.user;if(!u||S.userType==='admin')return;
+  const map={'bk-name':u.name||'','bk-phone':u.phone||'','bk-id':u.company||''};
+  for(const[id,val]of Object.entries(map)){const el=document.getElementById(id);if(el&&val&&(force||!el.value))el.value=val;}
+}
 function showTab(id){
+  if(id==='book')fillBookingFromProfile();
   document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('tab-'+id).classList.add('active');
   document.querySelectorAll('.tnav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
@@ -361,6 +368,7 @@ async function saveProfile(){
   document.getElementById('prof-name-disp').textContent=S.user.name;
   document.getElementById('dash-name').textContent=first;
   if(typeof showAvatar==='function')showAvatar(S.user.avatar_url,S.user.name);
+  fillBookingFromProfile(true);
   toast('Profile saved ✓','success');
 }
 function handlePicUpload(e){
