@@ -11,7 +11,7 @@ const APPT_TYPES={
 function apptTypeLabel(t){return (APPT_TYPES[t]||APPT_TYPES.consultation).label;}
 function feeText(t){return (APPT_TYPES[t]||APPT_TYPES.consultation).paid?('R'+APPOINTLY_CONFIG.CONSULTATION_FEE):'No charge (consultation already paid)';}
 const TYPE_NOTES={consultation:'Your first visit. The R350 consultation fee must be paid to secure the booking.',followup:'For fittings and follow-ups. No payment needed, your consultation fee is already paid.',collection:'To collect your garment. No payment needed, your consultation fee is already paid.'};
-function payOffline(){return !(window.APPOINTLY_CONFIG&&APPOINTLY_CONFIG.ONLINE_PAYMENTS);}
+function payOffline(){return !(typeof APPOINTLY_CONFIG!=="undefined"&&APPOINTLY_CONFIG.ONLINE_PAYMENTS);}
 function selectApptType(t){S.apptType=t;const n=document.getElementById('bk-type-note');
   if(n){if(t==='consultation'&&payOffline())n.innerHTML='Online payment for consultations opens soon. To book your first consultation, please <a href="https://wa.me/'+(APPOINTLY_CONFIG.STUDIO_WHATSAPP||'27825051093')+'?text='+encodeURIComponent('Hi Madelain, I would like to book a consultation.')+'" target="_blank" rel="noopener">WhatsApp the studio</a>.';else n.textContent=TYPE_NOTES[t]||'';}
   updateBookSummary();}
