@@ -224,10 +224,11 @@ function renderSlots(){
   const taken=S.appointments.filter(a=>a.departmentId===S.selDepartment.id&&a.date===S.selDate&&a.status!=='cancelled').map(a=>a.slot)
     .concat((S.taken||[]).filter(a=>a.date===S.selDate).map(a=>a.slot));
   // Grey out slots that have already passed today
-  const now=new Date();
-  const todayStr=dateStr(now);
+  // Studio time (South Africa), whatever the client's device clock or time zone says
+  const za=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{});
+  const todayStr=`${za.year}-${za.month}-${za.day}`;
   const isToday=(S.selDate===todayStr);
-  const currentMins=now.getHours()*60+now.getMinutes();
+  const currentMins=(+za.hour)*60+(+za.minute);
   grid.innerHTML=SLOTS.map(t=>{
     const isTaken=taken.includes(t),isSel=t===S.selSlot;
     let isPastTime=false;
