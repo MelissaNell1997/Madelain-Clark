@@ -851,7 +851,7 @@ function vClient(){
  const head=`<div class="cl-hero"><div class="cl-av lg">${esc(ini(c.name))}</div><div class="grow">
    <h1>${esc(c.name)}</h1>
    <div class="cl-tags">${c.code?`<span class="cl-code">${esc(c.code)}</span>`:""}${c.phone?`<span>${esc(c.phone)}</span>`:""}${c.email?`<span>${esc(c.email)}</span>`:""}${wd?`<span>Wedding ${esc(wd)}</span>`:""}</div></div>
-   <div class="acts"><button class="btn ghost" data-act="newquotefor" data-id="${c.id}">+ Quote</button><button class="btn ghost" data-act="pdf" data-id="${c.id}" data-kind="statement">${I.pdf} Statement</button><button class="btn wa" data-act="send" data-id="${c.id}" data-kind="statement">${I.wa} Send statement</button></div></div>
+   <div class="acts"><button class="btn" data-act="newquotefor" data-id="${c.id}">+ New quote</button><button class="btn ghost" data-act="pdf" data-id="${c.id}" data-kind="statement">${I.pdf} Statement</button><button class="btn wa" data-act="send" data-id="${c.id}" data-kind="statement">${I.wa} Send statement</button></div></div>
   <div class="cl-stats"><div><small>Billed</small><b>${R(billed)}</b></div><div><small>Paid</small><b>${R(paid)}</b></div><div><small>Owes</small><b style="color:${b>0?"var(--bad)":"var(--ok)"}">${R(b)}</b></div><div><small>Customer code</small><b>${esc(c.code||"–")}</b></div></div>
   <div class="tabs cl-tabs">${tb("edit","Details")}${tb("bookings","Bookings",bks.length)}${tb("quotes","Quotes",qs.length)}${tb("invoices","Invoices",inv.length)}${tb("payments","Payments",pays.length)}${tb("stmt","Statement")}</div>`;
  const none=t=>`<p class="sub" style="margin:0">${t}</p>`;
